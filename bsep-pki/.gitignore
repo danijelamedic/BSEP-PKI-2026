@@ -42,3 +42,5 @@ Thumbs.db
 
 # Env files (ako ih budete koristile)
 .env
+
+application-local.properties
