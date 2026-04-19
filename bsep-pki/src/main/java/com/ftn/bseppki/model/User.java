@@ -33,7 +33,7 @@ public class User {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "role", nullable = false, length = 30)
-    private com.pki.example.model.UserRole role;
+    private UserRole role;
 
     @Column(name = "is_active", nullable = false)
     private boolean isActive = false;
@@ -123,11 +123,11 @@ public class User {
         this.organization = organization;
     }
 
-    public com.pki.example.model.UserRole getRole() {
+    public UserRole getRole() {
         return role;
     }
 
-    public void setRole(com.pki.example.model.UserRole role) {
+    public void setRole(UserRole role) {
         this.role = role;
     }
 

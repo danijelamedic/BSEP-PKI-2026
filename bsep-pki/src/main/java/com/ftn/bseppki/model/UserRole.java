@@ -1,4 +1,4 @@
-package com.pki.example.model;
+package com.ftn.bseppki.model;
 
 public enum UserRole {
     ADMIN,

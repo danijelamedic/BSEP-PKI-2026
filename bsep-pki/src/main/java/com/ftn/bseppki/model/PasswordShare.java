@@ -50,6 +50,11 @@ public class PasswordShare {
     public PasswordShare() {
     }
 
+    @PrePersist
+    protected void onCreate() {
+        this.createdAt = LocalDateTime.now();
+    }
+
     public Long getId() {
         return id;
     }
