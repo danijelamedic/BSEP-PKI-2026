@@ -10,6 +10,8 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+        // TODO: replace ownerId with authenticated user from SecurityContext
+        // Temporary for KT1 testing; will be secured after JWT/auth integration
         http
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
