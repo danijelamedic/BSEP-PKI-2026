@@ -2,6 +2,8 @@ package com.ftn.bseppki.model;
 
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "password_entries")
@@ -40,6 +42,9 @@ public class PasswordEntry {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "updated_by")
     private User updatedBy;
+
+    @OneToMany(mappedBy = "passwordEntry", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<PasswordShare> shares = new ArrayList<>();
 
     public PasswordEntry() {
     }
@@ -128,5 +133,13 @@ public class PasswordEntry {
 
     public void setUpdatedBy(User updatedBy) {
         this.updatedBy = updatedBy;
+    }
+
+    public List<PasswordShare> getShares() {
+        return shares;
+    }
+
+    public void setShares(List<PasswordShare> shares) {
+        this.shares = shares;
     }
 }
