@@ -9,7 +9,11 @@ CREATE TABLE users (
                        organization VARCHAR(255),
                        role user_role NOT NULL DEFAULT 'USER',
                        is_active BOOLEAN NOT NULL DEFAULT FALSE,
-                       created_at TIMESTAMP NOT NULL DEFAULT NOW()
+                       must_change_password BOOLEAN NOT NULL DEFAULT FALSE,
+                       reset_password_token VARCHAR(255),
+                       reset_password_token_expires_at TIMESTAMP,
+                       created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+                       updated_at TIMESTAMP
 );
 
 CREATE TABLE activation_tokens (
@@ -24,7 +28,7 @@ CREATE TABLE activation_tokens (
 INSERT INTO users (email, password, first_name, last_name, organization, role, is_active)
 VALUES (
            'admin@bsep.com',
-           '$2a$12$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2uheWG/igi.', -- password: 'password'
+           '$2a$10$lYFUpNcRpPcw/5BsOmJbaeOq5fqKMAlT/uupPVXiV4iSsazXg4.Sm',
            'Admin',
            'Admin',
            'FTN',
