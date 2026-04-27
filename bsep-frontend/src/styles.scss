@@ -1,1 +1,49 @@
-/* You can add global styles to this file, and also import other style files */
+:root {
+  --rose-50: #fff6fb;
+  --rose-100: #ffe4f1;
+  --rose-200: #ffc8df;
+  --rose-300: #ff9dc6;
+  --rose-400: #ff6fa9;
+  --rose-500: #ef4c93;
+  --rose-600: #d63379;
+  --rose-700: #ad265f;
+  --plum-900: #3d1f33;
+  --ink-900: #2f2430;
+  --surface: rgba(255, 255, 255, 0.82);
+  --border: rgba(214, 51, 121, 0.14);
+  --shadow: 0 22px 50px rgba(176, 67, 122, 0.16);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  min-height: 100%;
+  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  color: var(--ink-900);
+  background:
+    radial-gradient(circle at top left, rgba(255, 182, 213, 0.85), transparent 32%),
+    radial-gradient(circle at bottom right, rgba(255, 214, 230, 0.95), transparent 30%),
+    linear-gradient(135deg, #fff7fb 0%, #ffeef6 45%, #fff9fc 100%);
+}
+
+body {
+  min-height: 100vh;
+}
+
+a {
+  color: var(--rose-700);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+button,
+input {
+  font: inherit;
+}
