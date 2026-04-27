@@ -1,19 +1,32 @@
-<div class="auth-container">
-  <h2>Prijava</h2>
-  <form [formGroup]="form" (ngSubmit)="submit()">
-    <div>
-      <label>Email</label>
-      <input formControlName="email" type="email" placeholder="email@example.com"/>
-      <span *ngIf="form.get('email')?.invalid && form.get('email')?.touched">
-        Unesite validan email
-      </span>
-    </div>
-    <div>
-      <label>Lozinka</label>
-      <input formControlName="password" type="password"/>
-    </div>
-    <p *ngIf="error" style="color:red">{{ error }}</p>
-    <button type="submit">Prijavi se</button>
-    <p>Nemate nalog? <a routerLink="/register">Registrujte se</a></p>
-  </form>
+<div class="auth-shell">
+  <section class="auth-panel auth-panel--accent">
+    <p class="eyebrow">BSEP 2026</p>
+    <h1>Dobro došli!</h1>
+    <p class="intro">
+      Prijavite se na svoj nalog.
+    </p>
+  </section>
+
+  <section class="auth-panel">
+    <h2>Prijava</h2>
+    <form [formGroup]="form" (ngSubmit)="submit()">
+      <div class="field">
+        <label>Email</label>
+        <input formControlName="email" type="email" placeholder="email@example.com"/>
+        <span class="field-error" *ngIf="form.get('email')?.invalid && form.get('email')?.touched">
+          Unesite validan email.
+        </span>
+      </div>
+
+      <div class="field">
+        <label>Lozinka</label>
+        <input formControlName="password" type="password" placeholder="Unesite lozinku"/>
+      </div>
+
+      <p class="message message--error" *ngIf="error">{{ error }}</p>
+
+      <button type="submit">Prijavi se</button>
+      <p class="switch-text">Nemate nalog? <a routerLink="/register">Registrujte se</a></p>
+    </form>
+  </section>
 </div>

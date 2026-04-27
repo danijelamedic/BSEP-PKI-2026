@@ -1,0 +1,159 @@
+.auth-shell {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 24px;
+  align-items: center;
+  padding: 32px;
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.auth-panel {
+  background: var(--surface);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border);
+  border-radius: 28px;
+  padding: 34px;
+  box-shadow: var(--shadow);
+}
+
+.auth-panel--accent {
+  background: radial-gradient(circle at top right, rgba(255, 255, 255, 0.22), transparent 26%),
+    linear-gradient(160deg, rgba(255, 111, 169, 0.98), rgba(173, 38, 95, 0.94));
+  color: white;
+}
+
+.eyebrow {
+  margin: 0 0 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  font-size: 0.78rem;
+}
+
+h1, h2 {
+  margin: 0 0 16px;
+}
+
+h1 {
+  font-size: 2.8rem;
+  line-height: 1.06;
+}
+
+h2 {
+  color: var(--plum-900);
+  font-size: 2rem;
+}
+
+.intro {
+  margin-bottom: 22px;
+  line-height: 1.7;
+}
+
+.info-card {
+  border-radius: 20px;
+  padding: 18px;
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.info-card p {
+  margin: 8px 0 0;
+  line-height: 1.6;
+}
+
+form {
+  display: grid;
+  gap: 16px;
+}
+
+.grid-two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.field {
+  display: grid;
+  gap: 8px;
+}
+
+label {
+  font-weight: 700;
+  color: var(--plum-900);
+}
+
+input {
+  width: 100%;
+  border: 1px solid rgba(173, 38, 95, 0.18);
+  border-radius: 16px;
+  padding: 14px 16px;
+  background: rgba(255, 255, 255, 0.92);
+}
+
+input:focus {
+  outline: none;
+  border-color: var(--rose-500);
+  box-shadow: 0 0 0 4px rgba(239, 76, 147, 0.14);
+}
+
+.strength-box {
+  display: grid;
+  gap: 6px;
+}
+
+.strength-track {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(214, 51, 121, 0.12);
+  overflow: hidden;
+}
+
+.strength-fill {
+  height: 100%;
+  border-radius: inherit;
+  transition: width 0.2s ease;
+}
+
+button {
+  border: 0;
+  border-radius: 16px;
+  padding: 14px 18px;
+  font-weight: 700;
+  color: white;
+  background: linear-gradient(135deg, var(--rose-500), var(--rose-700));
+  cursor: pointer;
+  box-shadow: 0 16px 28px rgba(214, 51, 121, 0.24);
+}
+
+.field-error,
+.message--error {
+  color: #b11f56;
+}
+
+.message--success {
+  color: #23744e;
+}
+
+.switch-text {
+  margin: 0;
+  color: #6a4259;
+}
+
+@media (max-width: 900px) {
+  .auth-shell {
+    padding: 20px;
+  }
+
+  .grid-two {
+    grid-template-columns: 1fr;
+  }
+
+  .auth-panel {
+    padding: 24px;
+  }
+
+  h1 {
+    font-size: 2.2rem;
+  }
+}
