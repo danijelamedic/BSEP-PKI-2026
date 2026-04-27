@@ -25,3 +25,13 @@ CREATE TABLE activation_tokens (
                                    created_at TIMESTAMP NOT NULL DEFAULT NOW()
 );
 
+INSERT INTO users (email, password, first_name, last_name, organization, role, is_active)
+VALUES (
+           'admin@bsep.com',
+           '$2a$10$lYFUpNcRpPcw/5BsOmJbaeOq5fqKMAlT/uupPVXiV4iSsazXg4.Sm',
+           'Admin',
+           'Admin',
+           'FTN',
+           'ADMIN',
+           TRUE
+       );

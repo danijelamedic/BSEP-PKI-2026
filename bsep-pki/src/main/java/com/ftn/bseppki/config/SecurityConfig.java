@@ -31,6 +31,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/register").permitAll()
                         .requestMatchers("/api/auth/activate").permitAll()
                         .requestMatchers("/api/auth/login").permitAll()
+                        .requestMatchers("/api/certificates/root").hasRole("ADMIN")
+                        .requestMatchers("/api/certificates").hasRole("ADMIN")
                         .requestMatchers("/api/password-manager/**").permitAll()
                         .anyRequest().authenticated()
                 )
