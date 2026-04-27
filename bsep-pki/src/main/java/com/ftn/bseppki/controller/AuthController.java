@@ -1,0 +1,37 @@
+package com.ftn.bseppki.controller;
+
+import com.ftn.bseppki.dto.LoginRequest;
+import com.ftn.bseppki.dto.RegisterRequest;
+import com.ftn.bseppki.service.AuthService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.Map;
+
+@RestController
+@RequestMapping("/api/auth")
+@RequiredArgsConstructor
+public class AuthController {
+
+    private final AuthService authService;
+
+    @PostMapping("/register")
+    public ResponseEntity<?> register(@Valid @RequestBody RegisterRequest request) {
+        authService.register(request);
+        return ResponseEntity.ok(Map.of("message", "Registracija uspešna, proverite email"));
+    }
+
+    @GetMapping("/activate")
+    public ResponseEntity<?> activate(@RequestParam String token) {
+        authService.activate(token);
+        return ResponseEntity.ok(Map.of("message", "Nalog aktiviran"));
+    }
+
+    @PostMapping("/login")
+    public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request) {
+        String token = authService.login(request);
+        return ResponseEntity.ok(Map.of("token", token));
+    }
+}
