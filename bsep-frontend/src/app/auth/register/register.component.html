@@ -1,0 +1,46 @@
+<div class="auth-container">
+  <h2>Registracija</h2>
+  <form [formGroup]="form" (ngSubmit)="submit()">
+    <div>
+      <label>Ime</label>
+      <input formControlName="firstName" type="text"/>
+    </div>
+    <div>
+      <label>Prezime</label>
+      <input formControlName="lastName" type="text"/>
+    </div>
+    <div>
+      <label>Email</label>
+      <input formControlName="email" type="email"/>
+    </div>
+    <div>
+      <label>Lozinka</label>
+      <input formControlName="password" type="password" (input)="onPasswordInput()"/>
+      <div *ngIf="form.get('password')?.value">
+        <div style="height:8px; border-radius:4px; margin-top:4px;"
+             [style.width]="((passwordStrength+1)*20) + '%'"
+             [style.background]="getStrengthColor()">
+        </div>
+        <small>{{ strengthLabels[passwordStrength] }}</small>
+      </div>
+      <span *ngIf="form.get('password')?.invalid && form.get('password')?.touched" style="color:red">
+        Min 8 karaktera, veliko/malo slovo, broj i specijalni znak
+      </span>
+    </div>
+    <div>
+      <label>Potvrda lozinke</label>
+      <input formControlName="confirmPassword" type="password"/>
+      <span *ngIf="form.errors?.['mismatch'] && form.get('confirmPassword')?.touched" style="color:red">
+        Lozinke se ne poklapaju
+      </span>
+    </div>
+    <div>
+      <label>Organizacija</label>
+      <input formControlName="organization" type="text"/>
+    </div>
+    <p *ngIf="error" style="color:red">{{ error }}</p>
+    <p *ngIf="success" style="color:green">{{ success }}</p>
+    <button type="submit">Registruj se</button>
+    <p>Već imate nalog? <a routerLink="/login">Prijavite se</a></p>
+  </form>
+</div>

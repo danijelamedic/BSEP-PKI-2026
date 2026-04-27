@@ -1,0 +1,19 @@
+<div class="auth-container">
+  <h2>Prijava</h2>
+  <form [formGroup]="form" (ngSubmit)="submit()">
+    <div>
+      <label>Email</label>
+      <input formControlName="email" type="email" placeholder="email@example.com"/>
+      <span *ngIf="form.get('email')?.invalid && form.get('email')?.touched">
+        Unesite validan email
+      </span>
+    </div>
+    <div>
+      <label>Lozinka</label>
+      <input formControlName="password" type="password"/>
+    </div>
+    <p *ngIf="error" style="color:red">{{ error }}</p>
+    <button type="submit">Prijavi se</button>
+    <p>Nemate nalog? <a routerLink="/register">Registrujte se</a></p>
+  </form>
+</div>
