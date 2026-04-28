@@ -2,19 +2,25 @@ package com.ftn.bseppki.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.Pattern;
 import lombok.Data;
 
 @Data
 public class CreateRootCertificateRequest {
 
     @NotBlank
+    @Size(max = 255)
     private String commonName;
 
     @NotBlank
+    @Size(max = 255)
     private String organization;
 
+    @Size(max = 255)
     private String organizationalUnit;
 
+    @Pattern(regexp = "^$|^[A-Z]{2}$", message = "Ukoliko unosite državu mora biti uneta kao dvoslovni kod, na primer RS.")
     private String country;
 
     @Positive

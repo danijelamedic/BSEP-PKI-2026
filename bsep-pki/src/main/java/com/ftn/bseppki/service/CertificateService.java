@@ -1,5 +1,6 @@
 package com.ftn.bseppki.service;
 
+import com.ftn.bseppki.dto.CertificateResponse;
 import com.ftn.bseppki.dto.CreateRootCertificateRequest;
 import com.ftn.bseppki.model.Certificate;
 import com.ftn.bseppki.model.KeystorePassword;
@@ -22,11 +23,14 @@ import org.bouncycastle.operator.ContentSigner;
 import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import javax.crypto.Cipher;
+import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 import java.io.FileOutputStream;
 import java.math.BigInteger;
+import java.nio.charset.StandardCharsets;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.KeyStore;
@@ -44,6 +48,10 @@ import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 public class CertificateService {
+    private static final int GCM_IV_LENGTH = 12;
+    private static final int GCM_TAG_LENGTH_BITS = 128;
+    private static final int KEYSTORE_PASSWORD_LENGTH = 32;
+    private static final String PASSWORD_CHARSET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 
     private final CertificateRepository certificateRepository;
     private final KeystorePasswordRepository keystorePasswordRepository;
@@ -59,36 +67,71 @@ public class CertificateService {
         Security.addProvider(new BouncyCastleProvider());
     }
 
-    public Certificate createRootCertificate(CreateRootCertificateRequest request, String adminEmail) throws Exception {
+    @Transactional
+    public CertificateResponse createRootCertificate(CreateRootCertificateRequest request, String adminEmail) {
+        try {
+            User admin = validateAdmin(adminEmail);
+            KeyPair keyPair = generateKeyPair();
+            X500Name subject = buildSubject(request);
+
+            Date notBefore = new Date();
+            Date notAfter = Date.from(LocalDateTime.now()
+                    .plusYears(request.getValidityYears())
+                    .atZone(ZoneId.systemDefault())
+                    .toInstant());
+            BigInteger serialNumber = new BigInteger(160, new SecureRandom());
+
+            X509Certificate cert = generateRootCertificate(subject, keyPair, notBefore, notAfter, serialNumber);
+            String alias = generateKeystoreAlias();
+            String keystorePassword = generateRandomPassword();
+            String encryptedPassword = encryptPassword(keystorePassword);
+
+            saveToKeystore(alias, keyPair.getPrivate(), cert, keystorePassword);
+
+            Certificate savedCertificate = certificateRepository.save(
+                    buildCertificateEntity(request, admin, serialNumber, notBefore, notAfter, alias)
+            );
+            keystorePasswordRepository.save(
+                    buildKeystorePasswordEntity(admin, alias, encryptedPassword)
+            );
+
+            return toCertificateResponse(savedCertificate);
+        } catch (Exception e) {
+            throw new RuntimeException("Greška pri kreiranju root sertifikata", e);
+        }
+    }
+
+    private User validateAdmin(String adminEmail) {
         User admin = userRepository.findByEmail(adminEmail)
                 .orElseThrow(() -> new RuntimeException("Admin nije pronađen"));
         if (admin.getRole() != User.Role.ADMIN) {
             throw new RuntimeException("Samo administrator može kreirati root sertifikat");
         }
+        return admin;
+    }
 
+    private KeyPair generateKeyPair() throws Exception {
         KeyPairGenerator keyGen = KeyPairGenerator.getInstance("RSA", "BC");
-        keyGen.initialize(4096);
-        KeyPair keyPair = keyGen.generateKeyPair();
+        SecureRandom secureRandom = new SecureRandom();
+        keyGen.initialize(4096, secureRandom);
+        return keyGen.generateKeyPair();
+    }
 
+    private X500Name buildSubject(CreateRootCertificateRequest request) {
         X500NameBuilder nameBuilder = new X500NameBuilder(BCStyle.INSTANCE);
         nameBuilder.addRDN(BCStyle.CN, request.getCommonName());
         nameBuilder.addRDN(BCStyle.O, request.getOrganization());
-        if (request.getOrganizationalUnit() != null) {
+        if (hasText(request.getOrganizationalUnit())) {
             nameBuilder.addRDN(BCStyle.OU, request.getOrganizationalUnit());
         }
-        if (request.getCountry() != null) {
+        if (hasText(request.getCountry())) {
             nameBuilder.addRDN(BCStyle.C, request.getCountry());
         }
-        X500Name subject = nameBuilder.build();
+        return nameBuilder.build();
+    }
 
-        Date notBefore = new Date();
-        Date notAfter = Date.from(LocalDateTime.now()
-                .plusYears(request.getValidityYears())
-                .atZone(ZoneId.systemDefault())
-                .toInstant());
-
-        BigInteger serialNumber = new BigInteger(160, new SecureRandom());
-
+    private X509Certificate generateRootCertificate(X500Name subject, KeyPair keyPair, Date notBefore,
+                                                     Date notAfter, BigInteger serialNumber) throws Exception {
         X509v3CertificateBuilder certBuilder = new JcaX509v3CertificateBuilder(
                 subject, serialNumber, notBefore, notAfter, subject, keyPair.getPublic());
 
@@ -103,13 +146,18 @@ public class CertificateService {
         X509Certificate cert = new JcaX509CertificateConverter()
                 .setProvider("BC")
                 .getCertificate(certBuilder.build(signer));
+        cert.checkValidity();
+        cert.verify(keyPair.getPublic());
+        return cert;
+    }
 
-        String alias = "root-" + UUID.randomUUID().toString().substring(0, 8);
-        String keystorePassword = generateRandomPassword();
-        String encryptedPassword = encryptPassword(keystorePassword);
+    private String generateKeystoreAlias() {
+        return "root-" + UUID.randomUUID().toString().substring(0, 8);
+    }
 
-        saveToKeystore(alias, keyPair.getPrivate(), cert, keystorePassword);
-
+    private Certificate buildCertificateEntity(CreateRootCertificateRequest request, User admin,
+                                               BigInteger serialNumber, Date notBefore, Date notAfter,
+                                               String alias) {
         Certificate certificate = new Certificate();
         certificate.setSerialNumber(serialNumber.toString(16));
         certificate.setCommonName(request.getCommonName());
@@ -120,16 +168,15 @@ public class CertificateService {
         certificate.setOwner(admin);
         certificate.setKeystoreAlias(alias);
         certificate.setIssuerSerialNumber(serialNumber.toString(16));
+        return certificate;
+    }
 
-        Certificate savedCertificate = certificateRepository.save(certificate);
-
-        KeystorePassword savedPassword = new KeystorePassword();
-        savedPassword.setOwner(admin);
-        savedPassword.setKeystoreAlias(alias);
-        savedPassword.setEncryptedPassword(encryptedPassword);
-        keystorePasswordRepository.save(savedPassword);
-
-        return savedCertificate;
+    private KeystorePassword buildKeystorePasswordEntity(User admin, String alias, String encryptedPassword) {
+        KeystorePassword keystorePassword = new KeystorePassword();
+        keystorePassword.setOwner(admin);
+        keystorePassword.setKeystoreAlias(alias);
+        keystorePassword.setEncryptedPassword(encryptedPassword);
+        return keystorePassword;
     }
 
     private void saveToKeystore(String alias, PrivateKey privateKey,
@@ -151,19 +198,63 @@ public class CertificateService {
     }
 
     private String generateRandomPassword() {
-        return UUID.randomUUID().toString().replace("-", "");
+        SecureRandom secureRandom = new SecureRandom();
+        StringBuilder password = new StringBuilder(KEYSTORE_PASSWORD_LENGTH);
+        for (int i = 0; i < KEYSTORE_PASSWORD_LENGTH; i++) {
+            int index = secureRandom.nextInt(PASSWORD_CHARSET.length());
+            password.append(PASSWORD_CHARSET.charAt(index));
+        }
+        return password.toString();
     }
 
     private String encryptPassword(String password) throws Exception {
-        byte[] keyBytes = masterKey.substring(0, 32).getBytes();
+        validateMasterKey();
+        byte[] keyBytes = masterKey.substring(0, 32).getBytes(StandardCharsets.UTF_8);
         SecretKeySpec key = new SecretKeySpec(keyBytes, "AES");
-        Cipher cipher = Cipher.getInstance("AES/ECB/PKCS5Padding");
-        cipher.init(Cipher.ENCRYPT_MODE, key);
-        byte[] encrypted = cipher.doFinal(password.getBytes());
-        return Base64.getEncoder().encodeToString(encrypted);
+        byte[] iv = new byte[GCM_IV_LENGTH];
+        new SecureRandom().nextBytes(iv);
+
+        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+        GCMParameterSpec gcmSpec = new GCMParameterSpec(GCM_TAG_LENGTH_BITS, iv);
+        cipher.init(Cipher.ENCRYPT_MODE, key, gcmSpec);
+        byte[] encrypted = cipher.doFinal(password.getBytes(StandardCharsets.UTF_8));
+
+        byte[] combined = new byte[iv.length + encrypted.length];
+        System.arraycopy(iv, 0, combined, 0, iv.length);
+        System.arraycopy(encrypted, 0, combined, iv.length, encrypted.length);
+
+        return Base64.getEncoder().encodeToString(combined);
     }
 
-    public List<Certificate> getAllCertificates() {
-        return certificateRepository.findAll();
+    private void validateMasterKey() {
+        if (masterKey == null || masterKey.length() < 32) {
+            throw new IllegalStateException("keystore.master-key mora imati najmanje 32 karaktera");
+        }
+    }
+
+    private boolean hasText(String value) {
+        return value != null && !value.trim().isEmpty();
+    }
+
+    public List<CertificateResponse> getAllCertificates() {
+        return certificateRepository.findAll().stream()
+                .map(this::toCertificateResponse)
+                .toList();
+    }
+
+    private CertificateResponse toCertificateResponse(Certificate certificate) {
+        CertificateResponse response = new CertificateResponse();
+        response.setId(certificate.getId());
+        response.setSerialNumber(certificate.getSerialNumber());
+        response.setCommonName(certificate.getCommonName());
+        response.setOrganization(certificate.getOrganization());
+        response.setIssuerSerialNumber(certificate.getIssuerSerialNumber());
+        response.setCertType(certificate.getCertType());
+        response.setValidFrom(certificate.getValidFrom());
+        response.setValidTo(certificate.getValidTo());
+        response.setRevoked(certificate.isRevoked());
+        response.setKeystoreAlias(certificate.getKeystoreAlias());
+        response.setCreatedAt(certificate.getCreatedAt());
+        return response;
     }
 }
