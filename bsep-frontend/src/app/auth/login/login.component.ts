@@ -26,7 +26,7 @@ export class LoginComponent {
         this.authService.saveToken(res.token);
         this.router.navigate([this.authService.isAdmin() ? '/admin' : '/dashboard']);
       },
-      error: () => this.error = 'Pogresan email ili lozinka'
+      error: () => this.error = 'Pogrešan email ili lozinka'
     });
   }
 }

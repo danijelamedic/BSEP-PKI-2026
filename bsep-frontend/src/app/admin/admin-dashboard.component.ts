@@ -66,7 +66,7 @@ export class AdminDashboardComponent {
 
     this.certificateService.createRootCertificate(payload).subscribe({
       next: (certificate) => {
-        this.success = `Root sertifikat "${certificate.commonName}" je uspesno kreiran.`;
+        this.success = `Root sertifikat "${certificate.commonName}" je uspešno kreiran.`;
         this.form.reset({
           commonName: '',
           organization: '',
@@ -78,7 +78,7 @@ export class AdminDashboardComponent {
         this.isSubmitting = false;
       },
       error: (err) => {
-        this.error = err?.error?.error || err?.error || 'Doslo je do greske pri kreiranju root sertifikata.';
+        this.error = err?.error?.error || err?.error || 'Došlo je do greške pri kreiranju root sertifikata.';
         this.isSubmitting = false;
       }
     });
@@ -94,7 +94,7 @@ export class AdminDashboardComponent {
         this.isLoadingCertificates = false;
       },
       error: () => {
-        this.error = 'Nije moguce ucitati sertifikate.';
+        this.error = 'Nije moguće učitati sertifikate.';
         this.isLoadingCertificates = false;
       }
     });
