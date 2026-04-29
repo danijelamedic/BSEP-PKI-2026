@@ -2,10 +2,12 @@ package com.ftn.bseppki.controller;
 
 import com.ftn.bseppki.dto.*;
 import com.ftn.bseppki.service.PasswordManagerService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
-import jakarta.validation.Valid;
+
 import java.util.List;
 
 @RestController
@@ -18,26 +20,39 @@ public class PasswordManagerController {
         this.passwordManagerService = passwordManagerService;
     }
 
-    @PostMapping("/users/{ownerId}/entries")
+    @PostMapping("/entries")
     public ResponseEntity<CreatePasswordEntryResponseDTO> createPasswordEntry(
-            @PathVariable Long ownerId,
+            Authentication authentication,
             @Valid @RequestBody CreatePasswordEntryRequestDTO request) {
 
+        String email = authentication.getName();
+
         CreatePasswordEntryResponseDTO response =
-                passwordManagerService.createPasswordEntry(ownerId, request);
+                passwordManagerService.createPasswordEntry(email, request);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
-    @GetMapping("/users/{ownerId}/entries")
-    public ResponseEntity<List<PasswordEntryResponseDTO>> getEntriesByOwner(@PathVariable Long ownerId) {
-        List<PasswordEntryResponseDTO> response = passwordManagerService.getEntriesByOwner(ownerId);
+    @GetMapping("/entries")
+    public ResponseEntity<List<PasswordEntryResponseDTO>> getMyEntries(Authentication authentication) {
+        String email = authentication.getName();
+
+        List<PasswordEntryResponseDTO> response =
+                passwordManagerService.getEntriesByOwner(email);
+
         return ResponseEntity.ok(response);
     }
 
     @GetMapping("/entries/{entryId}")
-    public ResponseEntity<PasswordEntryResponseDTO> getEntryById(@PathVariable Long entryId) {
-        PasswordEntryResponseDTO response = passwordManagerService.getEntryById(entryId);
+    public ResponseEntity<PasswordEntryResponseDTO> getEntryById(
+            Authentication authentication,
+            @PathVariable Long entryId) {
+
+        String email = authentication.getName();
+
+        PasswordEntryResponseDTO response =
+                passwordManagerService.getEntryById(entryId, email);
+
         return ResponseEntity.ok(response);
     }
 
@@ -56,9 +71,13 @@ public class PasswordManagerController {
         return ResponseEntity.ok(response);
     }
 
-    @GetMapping("/users/{userId}/shared-entries")
-    public ResponseEntity<List<PasswordEntryResponseDTO>> getSharedEntriesByUserId(@PathVariable Long userId) {
-        List<PasswordEntryResponseDTO> response = passwordManagerService.getSharedEntriesByUserId(userId);
+    @GetMapping("/shared-entries")
+    public ResponseEntity<List<PasswordEntryResponseDTO>> getSharedEntriesByUserId(Authentication authentication) {
+        String email = authentication.getName();
+
+        List<PasswordEntryResponseDTO> response =
+                passwordManagerService.getSharedEntriesByUserId(email);
+
         return ResponseEntity.ok(response);
     }
 
