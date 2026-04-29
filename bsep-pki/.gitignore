@@ -44,3 +44,6 @@ Thumbs.db
 .env
 
 application-local.properties
+
+#Keys
+*.pem
