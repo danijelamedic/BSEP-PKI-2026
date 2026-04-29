@@ -1,0 +1,96 @@
+<div class="admin-shell" *ngIf="hasAccess; else noAccess">
+  <header class="hero-card">
+    <div>
+      <p class="eyebrow">Admin</p>
+      <h1>Root sertifikati</h1>
+      <p class="hero-copy">
+        Ovde možete da kreirate root sertifikate i pregledate sve sertifikate u sistemu.
+      </p>
+    </div>
+    <button type="button" class="logout-btn" (click)="logout()">Odjavi se</button>
+  </header>
+
+  <p class="message message--error" *ngIf="error">{{ error }}</p>
+  <p class="message message--success" *ngIf="success">{{ success }}</p>
+
+  <section class="panel-grid">
+    <article class="panel-card">
+      <div class="section-heading">
+        <p class="eyebrow eyebrow--dark">Kreiranje</p>
+        <h2>Novi root sertifikat</h2>
+      </div>
+
+      <form [formGroup]="form" (ngSubmit)="createRootCertificate()" class="cert-form">
+        <div class="field">
+          <label>Common Name</label>
+          <input formControlName="commonName" type="text" placeholder="My Root CA" />
+        </div>
+
+        <div class="field">
+          <label>Organizacija</label>
+          <input formControlName="organization" type="text" placeholder="FTN" />
+        </div>
+
+        <div class="field">
+          <label>Organizaciona jedinica</label>
+          <input formControlName="organizationalUnit" type="text" placeholder="BSEP" />
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label>Država</label>
+            <input formControlName="country" type="text" placeholder="RS" maxlength="2" />
+          </div>
+
+          <div class="field">
+            <label>Godine važenja</label>
+            <input formControlName="validityYears" type="number" min="1" />
+          </div>
+        </div>
+
+        <button type="submit" [disabled]="isSubmitting">
+          {{ isSubmitting ? 'Kreiranje...' : 'Kreiraj root sertifikat' }}
+        </button>
+      </form>
+    </article>
+
+    <article class="panel-card">
+      <div class="section-heading">
+        <p class="eyebrow eyebrow--dark">Pregled</p>
+        <h2>Svi sertifikati</h2>
+      </div>
+
+      <p class="empty-state" *ngIf="isLoadingCertificates">Ucitavanje sertifikata...</p>
+      <p class="empty-state" *ngIf="!isLoadingCertificates && certificates.length === 0">
+        Još nema kreiranih sertifikata.
+      </p>
+
+      <div class="certificate-list" *ngIf="!isLoadingCertificates && certificates.length > 0">
+        <article class="certificate-card" *ngFor="let certificate of certificates">
+          <div class="certificate-meta">
+            <span class="tag">{{ certificate.certType }}</span>
+            <span class="tag tag--muted">{{ certificate.keystoreAlias }}</span>
+          </div>
+          <h3>{{ certificate.commonName }}</h3>
+          <p><strong>Organizacija:</strong> {{ certificate.organization }}</p>
+          <p><strong>Serijski broj:</strong> {{ certificate.serialNumber }}</p>
+          <p><strong>Važi od:</strong> {{ certificate.validFrom | date:'dd.MM.yyyy HH:mm' }}</p>
+          <p><strong>Važi do:</strong> {{ certificate.validTo | date:'dd.MM.yyyy HH:mm' }}</p>
+        </article>
+      </div>
+    </article>
+  </section>
+</div>
+
+<ng-template #noAccess>
+  <div class="admin-shell">
+    <section class="panel-card panel-card--message">
+      <p class="eyebrow eyebrow--dark">Pristup odbijen</p>
+      <h2>Nemate administratorska prava.</h2>
+      <p class="empty-state">
+        Ova stranica je dostupna samo administratoru.
+      </p>
+      <button type="button" class="back-btn" routerLink="/dashboard">Nazad na dashboard</button>
+    </section>
+  </div>
+</ng-template>

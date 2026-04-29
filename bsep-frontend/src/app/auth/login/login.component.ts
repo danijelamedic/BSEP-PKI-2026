@@ -24,9 +24,9 @@ export class LoginComponent {
     this.authService.login(this.form.value).subscribe({
       next: (res) => {
         this.authService.saveToken(res.token);
-        this.router.navigate(['/dashboard']);
+        this.router.navigate([this.authService.isAdmin() ? '/admin' : '/dashboard']);
       },
-      error: () => this.error = 'Pogrešan email ili lozinka'
+      error: () => this.error = 'Pogresan email ili lozinka'
     });
   }
 }
