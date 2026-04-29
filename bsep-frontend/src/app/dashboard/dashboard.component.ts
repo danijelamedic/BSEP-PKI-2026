@@ -14,4 +14,8 @@ export class DashboardComponent {
     this.authService.logout();
     this.router.navigate(['/login']);
   }
+
+  openPasswordManager(): void {
+  this.router.navigate(['/password-manager']);
+}
 }
