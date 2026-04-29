@@ -1,0 +1,222 @@
+.admin-shell {
+  min-height: 100vh;
+  padding: 32px;
+  display: grid;
+  align-content: start;
+  gap: 24px;
+}
+
+.hero-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 28px;
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(12px);
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  align-items: flex-start;
+  padding: 32px;
+  background: radial-gradient(circle at top right, rgba(255, 255, 255, 0.28), transparent 24%),
+    linear-gradient(145deg, rgba(255, 111, 169, 0.95), rgba(173, 38, 95, 0.94));
+  color: white;
+}
+
+.eyebrow {
+  margin: 0 0 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  font-size: 0.78rem;
+}
+
+.eyebrow--dark {
+  color: #7a4962;
+}
+
+h1, h2, h3, p {
+  margin-top: 0;
+}
+
+h1 {
+  margin-bottom: 12px;
+  font-size: 2.8rem;
+  line-height: 1.08;
+}
+
+h2,
+h3,
+label {
+  color: var(--plum-900);
+}
+
+.hero-copy {
+  max-width: 48rem;
+  margin-bottom: 0;
+  line-height: 1.7;
+}
+
+.logout-btn,
+button {
+  border: 0;
+  border-radius: 16px;
+  padding: 12px 18px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.logout-btn {
+  color: var(--rose-700);
+  background: rgba(255, 255, 255, 0.88);
+}
+
+button {
+  padding: 14px 18px;
+  color: white;
+  background: linear-gradient(135deg, var(--rose-500), var(--rose-700));
+  box-shadow: 0 16px 28px rgba(214, 51, 121, 0.24);
+}
+
+button:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.panel-grid {
+  display: grid;
+  grid-template-columns: minmax(300px, 420px) 1fr;
+  gap: 24px;
+}
+
+.panel-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 28px;
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(12px);
+  padding: 28px;
+}
+
+.panel-card--message {
+  max-width: 760px;
+}
+
+.cert-form {
+  display: grid;
+  gap: 18px;
+}
+
+.field,
+.field-row {
+  display: grid;
+  gap: 8px;
+}
+
+.field-row {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+label {
+  font-weight: 700;
+}
+
+input {
+  width: 100%;
+  border: 1px solid rgba(173, 38, 95, 0.18);
+  border-radius: 16px;
+  padding: 14px 16px;
+  background: rgba(255, 255, 255, 0.92);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+input:focus {
+  outline: none;
+  border-color: var(--rose-500);
+  box-shadow: 0 0 0 4px rgba(239, 76, 147, 0.14);
+}
+
+.message {
+  margin: 0;
+  padding: 14px 18px;
+  border-radius: 16px;
+  font-weight: 600;
+}
+
+.message--error {
+  background: rgba(177, 31, 86, 0.08);
+  color: #b11f56;
+}
+
+.message--success {
+  background: rgba(30, 122, 78, 0.1);
+  color: #1d6a4a;
+}
+
+.empty-state {
+  margin: 0;
+  color: #6a4259;
+  line-height: 1.7;
+}
+
+.certificate-list {
+  display: grid;
+  gap: 16px;
+}
+
+.certificate-card {
+  border: 1px solid rgba(173, 38, 95, 0.12);
+  border-radius: 22px;
+  padding: 20px;
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.certificate-card p {
+  margin-bottom: 10px;
+  color: #5f4150;
+}
+
+.certificate-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(214, 51, 121, 0.12);
+  color: var(--rose-700);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.tag--muted {
+  background: rgba(106, 66, 89, 0.1);
+  color: #6a4259;
+}
+
+.back-btn {
+  width: fit-content;
+}
+
+@media (max-width: 900px) {
+  .admin-shell {
+    padding: 20px;
+  }
+
+  .hero-card {
+    flex-direction: column;
+  }
+
+  .panel-grid,
+  .field-row {
+    grid-template-columns: 1fr;
+  }
+
+  h1 {
+    font-size: 2.2rem;
+  }
+}

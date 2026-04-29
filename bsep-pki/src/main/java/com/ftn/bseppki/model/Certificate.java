@@ -19,6 +19,7 @@ public class Certificate {
     @Column(name = "common_name", nullable = false)
     private String commonName;
 
+    @Column(name = "organization")
     private String organization;
 
     @Column(name = "issuer_serial_number")
