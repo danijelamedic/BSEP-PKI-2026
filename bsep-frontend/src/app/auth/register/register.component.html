@@ -1,0 +1,144 @@
+<div class="logo-bar" routerLink="/" style="cursor:pointer">
+  <div class="logo-icon">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+    </svg>
+  </div>
+  <div class="logo-name">Cert<span>aegis</span></div>
+  <div class="logo-sub">PKI Suite</div>
+</div>
+
+<div class="auth-card">
+  <h2 class="card-title">Kreiranje naloga</h2>
+  <p class="card-subtitle">Registracija je dostupna End-Entity korisnicima</p>
+
+  <form [formGroup]="form" (ngSubmit)="submit()">
+    <div class="grid-two">
+      <div class="field">
+        <label>Ime</label>
+        <div class="input-wrap">
+          <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
+          </svg>
+          <input formControlName="firstName" type="text" placeholder="Marko"/>
+        </div>
+        <span class="field-error" *ngIf="form.get('firstName')?.invalid && form.get('firstName')?.touched">
+          Obavezno polje.
+        </span>
+      </div>
+
+      <div class="field">
+        <label>Prezime</label>
+        <div class="input-wrap">
+          <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
+          </svg>
+          <input formControlName="lastName" type="text" placeholder="Petrović"/>
+        </div>
+        <span class="field-error" *ngIf="form.get('lastName')?.invalid && form.get('lastName')?.touched">
+          Obavezno polje.
+        </span>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Organizacija</label>
+      <div class="input-wrap">
+        <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/>
+        </svg>
+        <input formControlName="organization" type="text" placeholder="FTN UNS"/>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Email</label>
+      <div class="input-wrap">
+        <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="4" width="20" height="16" rx="2"/>
+          <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
+        </svg>
+        <input formControlName="email" type="email" placeholder="vi@kompanija.com"/>
+      </div>
+      <span class="field-error" *ngIf="form.get('email')?.invalid && form.get('email')?.touched">
+        Unesite validan email.
+      </span>
+    </div>
+
+    <div class="field">
+      <label>Lozinka</label>
+      <div class="input-wrap">
+        <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+        </svg>
+        <input formControlName="password" [type]="showPassword ? 'text' : 'password'"
+               placeholder="••••••••" (input)="onPasswordInput()"/>
+        <button type="button" class="toggle-pass" (click)="showPassword = !showPassword" tabindex="-1">
+          <svg *ngIf="!showPassword" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+          </svg>
+          <svg *ngIf="showPassword" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+            <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+            <line x1="1" y1="1" x2="23" y2="23"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="strength-bar" *ngIf="form.get('password')?.value">
+        <div class="seg" *ngFor="let s of [0,1,2,3]"
+             [class]="passwordStrength > s ? 'seg active-' + (passwordStrength - 1) : 'seg'">
+        </div>
+      </div>
+
+      <p class="pass-hint" *ngIf="!form.get('password')?.value">Unesite lozinku</p>
+      <div class="pass-checks" *ngIf="form.get('password')?.value">
+        <div class="check-item" [class.met]="checks.length">
+          <div class="dot"></div> 12+ karaktera
+        </div>
+        <div class="check-item" [class.met]="checks.cases">
+          <div class="dot"></div> Velika i mala slova
+        </div>
+        <div class="check-item" [class.met]="checks.digit">
+          <div class="dot"></div> Cifra
+        </div>
+        <div class="check-item" [class.met]="checks.special">
+          <div class="dot"></div> Specijalan karakter
+        </div>
+      </div>
+
+      <span class="field-error" *ngIf="form.get('password')?.invalid && form.get('password')?.touched">
+        Lozinka ne ispunjava uslove.
+      </span>
+    </div>
+
+    <div class="field">
+      <label>Potvrdi lozinku</label>
+      <div class="input-wrap">
+        <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+        </svg>
+        <input formControlName="confirmPassword" type="password" placeholder="••••••••"/>
+      </div>
+      <span class="field-error" *ngIf="form.errors?.['mismatch'] && form.get('confirmPassword')?.touched">
+        Lozinke se ne poklapaju.
+      </span>
+    </div>
+
+    <p class="message message--error" *ngIf="error">{{ error }}</p>
+    <p class="message message--success" *ngIf="success">{{ success }}</p>
+
+    <button type="submit" class="btn-primary">
+      Kreiraj nalog
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+      </svg>
+    </button>
+
+    <p class="switch-text">Već imate nalog? <a routerLink="/login">Prijavite se</a></p>
+  </form>
+</div>
+
+<footer class="page-footer">
+  HTTPS · 2FA spremno · <a routerLink="/">Nazad na početnu</a>
+</footer>

@@ -1,0 +1,44 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap');
+
+:root {
+  --bg-dark: #0f050d;
+  --panel-bg: rgba(20, 10, 18, 0.85);
+  --accent-pink: #ef4c93;
+  --input-bg: rgba(255, 255, 255, 0.05);
+  --text-muted: #8e828a;
+  --border-glass: rgba(255, 255, 255, 0.08);
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-dark);
+  background-image: 
+    linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+  background-size: 40px 40px;
+  font-family: 'Inter', sans-serif;
+  color: white;
+  min-height: 100vh;
+}
+
+@keyframes float {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); opacity: 0.15; }
+  50% { transform: translate(40px, -60px) rotate(15deg); opacity: 0.3; }
+}
+
+.auth-background {
+  position: fixed;
+  top: 0; left: 0; width: 100%; height: 100%;
+  z-index: -1;
+  overflow: hidden;
+}
+
+.particle {
+  position: absolute;
+  width: 350px; height: 350px;
+  background: radial-gradient(circle, var(--accent-pink) 0%, transparent 70%);
+  filter: blur(80px);
+  border-radius: 50%;
+  animation: float 20s infinite ease-in-out;
+}
