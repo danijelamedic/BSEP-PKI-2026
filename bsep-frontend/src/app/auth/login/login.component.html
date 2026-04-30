@@ -64,14 +64,9 @@
       </div>
     </div>
 
-    <div class="options-row">
-      <label class="remember">
-        <div class="toggle" [class.off]="!rememberMe" (click)="rememberMe = !rememberMe"></div>
-        Zapamti me
-      </label>
-      <a class="forgot-link" routerLink="/forgot-password">Zaboravljena lozinka?</a>
-    </div>
-
+<div class="options-row">
+  <a class="forgot-link" routerLink="/forgot-password">Zaboravljena lozinka?</a>
+</div>
     <p class="message message--error" *ngIf="error">{{ error }}</p>
 
     <button type="submit" class="btn-primary">
