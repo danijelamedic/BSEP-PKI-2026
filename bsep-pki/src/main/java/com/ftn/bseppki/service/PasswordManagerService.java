@@ -138,7 +138,6 @@ public class PasswordManagerService {
         User user = userRepository.findById(request.getUserId())
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-        // PROVERA: da li već postoji share
         Optional<PasswordShare> existing = passwordShareRepository
                 .findByPasswordEntryIdAndUserId(entryId, request.getUserId());
 

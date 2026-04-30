@@ -13,8 +13,15 @@ export class RegisterComponent {
   form: FormGroup;
   error = '';
   success = '';
+  showPassword = false;
   passwordStrength = 0;
-  strengthLabels = ['Veoma slaba', 'Slaba', 'Srednja', 'Jaka', 'Veoma jaka'];
+
+  checks = {
+    length: false,
+    cases: false,
+    digit: false,
+    special: false
+  };
 
   constructor(private fb: FormBuilder, private authService: AuthService, private router: Router) {
     this.form = this.fb.group({
@@ -36,12 +43,13 @@ export class RegisterComponent {
 
   onPasswordInput() {
     const val = this.form.get('password')?.value || '';
-this.passwordStrength = (zxcvbn as any).default(val).score;
-  }
 
-  getStrengthColor(): string {
-    const colors = ['#ff4444', '#ff8800', '#ffcc00', '#88cc00', '#00cc44'];
-    return colors[this.passwordStrength];
+    this.passwordStrength = (zxcvbn as any).default(val).score;
+
+    this.checks.length = val.length >= 12;
+    this.checks.cases = /[a-z]/.test(val) && /[A-Z]/.test(val);
+    this.checks.digit = /\d/.test(val);
+    this.checks.special = /[@$!%*?&]/.test(val);
   }
 
   submit() {
@@ -53,7 +61,7 @@ this.passwordStrength = (zxcvbn as any).default(val).score;
         this.error = '';
       },
       error: (err) => {
-        this.error = err.error?.message || 'Greška pri registraciji';
+        this.error = err.error?.message || 'Greška pri registraciji.';
         this.success = '';
       }
     });

@@ -8,6 +8,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 
 import java.util.List;
 
@@ -25,6 +27,21 @@ public class CertificateController {
         CertificateResponse cert = certificateService.createRootCertificate(
                 request, authentication.getName());
         return ResponseEntity.ok(cert);
+    }
+
+    @GetMapping("/my")
+    public ResponseEntity<List<CertificateResponse>> getMyCertificates(Authentication authentication) {
+        return ResponseEntity.ok(certificateService.getCertificatesForUser(authentication.getName()));
+    }
+
+    @GetMapping("/{serialNumber}/download")
+    public ResponseEntity<byte[]> downloadCertificate(@PathVariable String serialNumber) {
+        byte[] certBytes = certificateService.downloadCertificate(serialNumber);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=\"" + serialNumber + ".crt\"")
+                .contentType(MediaType.parseMediaType("application/x-x509-ca-cert"))
+                .body(certBytes);
     }
 
     @GetMapping

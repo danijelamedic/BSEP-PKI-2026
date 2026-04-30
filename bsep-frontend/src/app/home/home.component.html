@@ -1,0 +1,185 @@
+<div class="home">
+  <canvas #particles class="particles-canvas"></canvas>
+
+  <nav class="nav">
+    <div class="nav-brand">
+      <div class="nav-logo">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <path d="M12 2L4 6V12C4 16.4 7.4 20.5 12 22C16.6 20.5 20 16.4 20 12V6L12 2Z" fill="white" opacity="0.9"/>
+          <path d="M9 12L11 14L15 10" stroke="#1a0a14" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div>
+        <span class="nav-title">CertAegis</span>
+        <span class="nav-sub">PKI SUITE</span>
+      </div>
+    </div>
+    <div class="nav-links">
+      <a href="#features">Funkcionalnosti</a>
+      <a href="#trust">Pouzdanost</a>
+    </div>
+    <div class="nav-actions">
+      <ng-container *ngIf="!isLoggedIn">
+        <button class="btn-ghost" (click)="goToLogin()">Prijava</button>
+        <button class="btn-primary" (click)="goToRegister()">Registruj se →</button>
+      </ng-container>
+      <ng-container *ngIf="isLoggedIn">
+        <button class="btn-ghost" (click)="goToDashboard()">Dashboard</button>
+        <button class="btn-primary" (click)="logout()">Odjavi se</button>
+      </ng-container>
+    </div>
+  </nav>
+
+  <section class="hero">
+    <div class="hero-badge">
+      <span class="dot"></span> BSEP 2026 · PKI projekat · FTN UNS
+    </div>
+    <h1 class="hero-title">
+      Sigurno. Pouzdano.<br>
+      <span class="hero-accent">Sertifikovano.</span>
+    </h1>
+    <p class="hero-desc">
+      Infrastruktura javnih ključeva i deljeni password manager u jednom sistemu.
+      Izdavanje, povlačenje i upravljanje sertifikatima na svim nivoima —
+      uz X.509 saglasnost i audit zapise.
+    </p>
+    <div class="hero-buttons">
+      <ng-container *ngIf="!isLoggedIn">
+        <button class="btn-primary large" (click)="goToRegister()">Registruj se →</button>
+        <button class="btn-outline large" (click)="goToLogin()">Prijava</button>
+      </ng-container>
+      <ng-container *ngIf="isLoggedIn">
+        <button class="btn-primary large" (click)="goToDashboard()">Idi na Dashboard →</button>
+        <button class="btn-outline large" (click)="logout()">Odjavi se</button>
+      </ng-container>
+    </div>
+    <div class="hero-tags">
+      <span>✓ X.509 V3</span>
+      <span>✓ PKCS#10 CSR</span>
+      <span>✓ CRL & OCSP</span>
+      <span>✓ PBKDF2 / AES</span>
+      <span>✓ JWT SESSIONS</span>
+    </div>
+  </section>
+
+  <section class="stats">
+    <div class="stat">
+      <span class="stat-num">Root CA</span>
+      <span class="stat-label">Samopotpisani sertifikati</span>
+    </div>
+    <div class="stat">
+      <span class="stat-num">X.509</span>
+      <span class="stat-label">Standard za sertifikate</span>
+    </div>
+    <div class="stat">
+      <span class="stat-num">AES</span>
+      <span class="stat-label">Enkripcija ključeva</span>
+    </div>
+    <div class="stat">
+      <span class="stat-num">JWT</span>
+      <span class="stat-label">Autentifikacija sesija</span>
+    </div>
+  </section>
+
+  <section class="features" id="features">
+    <div class="section-label">PLATFORMA</div>
+    <h2 class="section-title">Kriptografska osnova<br>za moderno preduzeće.</h2>
+    <p class="section-desc">Od jednog root-a poverenja do miliona identiteta — jedan sistem za sve.</p>
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feature-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ef4c93" stroke-width="1.5">
+            <path d="M12 2L4 6V12C4 16.4 7.4 20.5 12 22C16.6 20.5 20 16.4 20 12V6L12 2Z"/>
+          </svg>
+        </div>
+        <h3>Root, Intermediate i EE</h3>
+        <p>Lanci proizvoljne dubine, X.509 ekstenzije i validacija potpisa kroz ceo lanac.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ef4c93" stroke-width="1.5">
+            <circle cx="8" cy="15" r="4"/>
+            <path d="M12 15h8M16 11v8"/>
+            <path d="M11.5 11.5L14 9l3 3-2.5 2.5"/>
+          </svg>
+        </div>
+        <h3>Bezbedno čuvanje ključeva</h3>
+        <p>Privatni ključevi u keystore-ovima, lozinke šifrovane PBKDF2/AES po CA korisniku.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ef4c93" stroke-width="1.5">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14,2 14,8 20,8"/>
+            <line x1="9" y1="13" x2="15" y2="13"/>
+            <line x1="9" y1="17" x2="12" y2="17"/>
+          </svg>
+        </div>
+        <h3>CSR & šabloni</h3>
+        <p>Upload CSR-a u .pem formatu i šabloni sa CN/SAN regex validacijom.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ef4c93" stroke-width="1.5">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="12" y1="8" x2="12" y2="12"/>
+            <line x1="12" y1="16" x2="12.01" y2="16"/>
+          </svg>
+        </div>
+        <h3>Povlačenje i CRL</h3>
+        <p>Razlozi po X.509 standardu, CRL Distribution Point i OCSP responder.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ef4c93" stroke-width="1.5">
+            <polyline points="22,12 18,12 15,21 9,3 6,12 2,12"/>
+          </svg>
+        </div>
+        <h3>Audit log & sesije</h3>
+        <p>Praćenje aktivnih JWT tokena po uređaju, neporecivost i rotacija logova.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ef4c93" stroke-width="1.5">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+        </div>
+        <h3>Password Manager</h3>
+        <p>Deljene lozinke šifrovane javnim ključem, dešifrovanje u pregledaču (Web Crypto API).</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="cta" id="trust">
+    <h2>Sve sertifikate pod<br><span class="hero-accent">jedan root poverenja.</span></h2>
+    <p>Kreirajte vaš prvi CA za manje od pet minuta.</p>
+    <div class="cta-buttons">
+      <ng-container *ngIf="!isLoggedIn">
+        <button class="btn-primary large" (click)="goToRegister()">Kreiraj nalog →</button>
+        <button class="btn-outline large" (click)="goToLogin()">Prijavi se</button>
+      </ng-container>
+      <ng-container *ngIf="isLoggedIn">
+        <button class="btn-primary large" (click)="goToDashboard()">Idi na Dashboard →</button>
+        <button class="btn-outline large" (click)="logout()">Odjavi se</button>
+      </ng-container>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="footer-brand">
+      <div class="nav-logo small">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+          <path d="M12 2L4 6V12C4 16.4 7.4 20.5 12 22C16.6 20.5 20 16.4 20 12V6L12 2Z" fill="white" opacity="0.9"/>
+        </svg>
+      </div>
+      <span>© 2026 CertAegis Security, FTN UNS</span>
+    </div>
+    <div class="footer-links">
+      <a href="#">Bezbednost</a>
+      <a href="#">Usaglašenost</a>
+      <a href="#">Dokumentacija</a>
+    </div>
+  </footer>
+
+</div>

@@ -16,7 +16,7 @@ export class AuthService {
     return this.http.post(`${this.api}/login`, data);
   }
 
-  saveToken(token: string) {
+  saveToken(token: string): void {
     localStorage.setItem('token', token);
   }
 
@@ -24,7 +24,7 @@ export class AuthService {
     return localStorage.getItem('token');
   }
 
-  logout() {
+  logout(): void {
     localStorage.removeItem('token');
   }
 
@@ -32,21 +32,42 @@ export class AuthService {
     return !!this.getToken();
   }
 
-  getUserRole(): string | null {
+  private getPayload(): any | null {
     const token = this.getToken();
-    if (!token) {
-      return null;
-    }
-
+    if (!token) return null;
     try {
-      const payload = JSON.parse(atob(token.split('.')[1]));
-      return payload.role ?? null;
+      return JSON.parse(atob(token.split('.')[1]));
     } catch {
       return null;
     }
   }
 
+  getUserRole(): 'ADMIN' | 'CA_USER' | 'END_USER' | null {
+    const payload = this.getPayload();
+    return payload?.role ?? null;
+  }
+
+  getUserName(): string {
+    const payload = this.getPayload();
+    if (!payload) return 'Korisnik';
+    // Try common JWT name fields
+    return payload.name ?? payload.firstName ?? payload.sub ?? 'Korisnik';
+  }
+
+  getOrganization(): string {
+    const payload = this.getPayload();
+    return payload?.organization ?? '';
+  }
+
   isAdmin(): boolean {
     return this.getUserRole() === 'ADMIN';
+  }
+
+  isCAUser(): boolean {
+    return this.getUserRole() === 'CA_USER';
+  }
+
+  isEndUser(): boolean {
+    return this.getUserRole() === 'END_USER';
   }
 }

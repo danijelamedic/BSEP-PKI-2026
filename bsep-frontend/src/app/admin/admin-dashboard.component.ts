@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../auth/auth.service';
@@ -9,8 +9,10 @@ import { CertificateResponse, CertificateService } from '../dashboard/certificat
   templateUrl: './admin-dashboard.component.html',
   styleUrls: ['./admin-dashboard.component.scss']
 })
-export class AdminDashboardComponent {
-  hasAccess = false;
+export class AdminDashboardComponent implements OnInit {
+  activeSection: 'pregled' | 'sertifikati' | 'korisnici' = 'pregled';
+  userName = 'Administrator';
+
   isLoadingCertificates = false;
   isSubmitting = false;
   error = '';
@@ -18,24 +20,37 @@ export class AdminDashboardComponent {
   certificates: CertificateResponse[] = [];
   form: FormGroup;
 
+  get totalCerts(): number { return this.certificates.length; }
+  get activeCerts(): number { return this.certificates.filter(c => !c.revoked).length; }
+  get revokedCerts(): number { return this.certificates.filter(c => c.revoked).length; }
+  get rootCerts(): number { return this.certificates.filter(c => c.certType === 'ROOT').length; }
+
   constructor(
     private authService: AuthService,
     private router: Router,
     private fb: FormBuilder,
     private certificateService: CertificateService
   ) {
-    this.hasAccess = this.authService.isAdmin();
     this.form = this.fb.group({
       commonName: ['', Validators.required],
       organization: ['', Validators.required],
       organizationalUnit: [''],
-      country: [''],
+      country: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(2)]],
       validityYears: [5, [Validators.required, Validators.min(1)]]
     });
+  }
 
-    if (this.hasAccess) {
-      this.loadCertificates();
-    }
+  ngOnInit(): void {
+    this.userName = this.authService.getUserName();
+    this.loadCertificates();
+  }
+
+  setSection(s: typeof this.activeSection): void {
+    this.activeSection = s;
+  }
+
+  goHome(): void {
+    this.router.navigate(['/']);
   }
 
   logout(): void {
@@ -44,11 +59,6 @@ export class AdminDashboardComponent {
   }
 
   createRootCertificate(): void {
-    if (!this.hasAccess) {
-      this.error = 'Nemate administratorska prava za pristup ovoj stranici.';
-      return;
-    }
-
     if (this.form.invalid || this.isSubmitting) {
       this.form.markAllAsTouched();
       return;
@@ -67,24 +77,34 @@ export class AdminDashboardComponent {
     this.certificateService.createRootCertificate(payload).subscribe({
       next: (certificate) => {
         this.success = `Root sertifikat "${certificate.commonName}" je uspešno kreiran.`;
-        this.form.reset({
-          commonName: '',
-          organization: '',
-          organizationalUnit: '',
-          country: '',
-          validityYears: 5
-        });
+        this.form.reset({ commonName: '', organization: '', organizationalUnit: '', country: '', validityYears: 5 });
         this.loadCertificates();
         this.isSubmitting = false;
       },
       error: (err) => {
-        this.error = err?.error?.error || err?.error || 'Došlo je do greške pri kreiranju root sertifikata.';
+        this.error = err?.error?.error || err?.error?.message || 'Došlo je do greške pri kreiranju root sertifikata.';
         this.isSubmitting = false;
       }
     });
   }
 
-  private loadCertificates(): void {
+  downloadCertificate(serial: string, commonName: string): void {
+    this.certificateService.downloadCertificate(serial).subscribe({
+      next: (blob) => {
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${commonName}.crt`;
+        a.click();
+        window.URL.revokeObjectURL(url);
+      },
+      error: () => {
+        this.error = 'Greška pri preuzimanju sertifikata.';
+      }
+    });
+  }
+
+  loadCertificates(): void {
     this.isLoadingCertificates = true;
     this.certificateService.getAllCertificates().subscribe({
       next: (certificates) => {
@@ -98,5 +118,14 @@ export class AdminDashboardComponent {
         this.isLoadingCertificates = false;
       }
     });
+  }
+
+  certTypeLabel(type: string): string {
+    const labels: Record<string, string> = { ROOT: 'Root CA', INTERMEDIATE: 'Intermediate', END_ENTITY: 'End-Entity' };
+    return labels[type] ?? type;
+  }
+
+  formatDate(dateStr: string): string {
+    return new Date(dateStr).toLocaleDateString('sr-RS', { day: '2-digit', month: '2-digit', year: 'numeric' });
   }
 }

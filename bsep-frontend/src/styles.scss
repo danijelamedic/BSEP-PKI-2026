@@ -1,49 +1,44 @@
-:root {
-  --rose-50: #fff6fb;
-  --rose-100: #ffe4f1;
-  --rose-200: #ffc8df;
-  --rose-300: #ff9dc6;
-  --rose-400: #ff6fa9;
-  --rose-500: #ef4c93;
-  --rose-600: #d63379;
-  --rose-700: #ad265f;
-  --plum-900: #3d1f33;
-  --ink-900: #2f2430;
-  --surface: rgba(255, 255, 255, 0.82);
-  --border: rgba(214, 51, 121, 0.14);
-  --shadow: 0 22px 50px rgba(176, 67, 122, 0.16);
-}
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap');
 
-* {
-  box-sizing: border-box;
+:root {
+  --bg-dark: #0f050d;
+  --panel-bg: rgba(20, 10, 18, 0.85);
+  --accent-pink: #ef4c93;
+  --input-bg: rgba(255, 255, 255, 0.05);
+  --text-muted: #8e828a;
+  --border-glass: rgba(255, 255, 255, 0.08);
 }
 
 html, body {
   margin: 0;
-  min-height: 100%;
-  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-  color: var(--ink-900);
-  background:
-    radial-gradient(circle at top left, rgba(255, 182, 213, 0.85), transparent 32%),
-    radial-gradient(circle at bottom right, rgba(255, 214, 230, 0.95), transparent 30%),
-    linear-gradient(135deg, #fff7fb 0%, #ffeef6 45%, #fff9fc 100%);
-}
-
-body {
+  padding: 0;
+  background-color: var(--bg-dark);
+  background-image: 
+    linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+  background-size: 40px 40px;
+  font-family: 'Inter', sans-serif;
+  color: white;
   min-height: 100vh;
 }
 
-a {
-  color: var(--rose-700);
-  text-decoration: none;
-  font-weight: 600;
+@keyframes float {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); opacity: 0.15; }
+  50% { transform: translate(40px, -60px) rotate(15deg); opacity: 0.3; }
 }
 
-a:hover {
-  text-decoration: underline;
+.auth-background {
+  position: fixed;
+  top: 0; left: 0; width: 100%; height: 100%;
+  z-index: -1;
+  overflow: hidden;
 }
 
-button,
-input {
-  font: inherit;
+.particle {
+  position: absolute;
+  width: 350px; height: 350px;
+  background: radial-gradient(circle, var(--accent-pink) 0%, transparent 70%);
+  filter: blur(80px);
+  border-radius: 50%;
+  animation: float 20s infinite ease-in-out;
 }

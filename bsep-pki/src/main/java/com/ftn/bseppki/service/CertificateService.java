@@ -257,4 +257,61 @@ public class CertificateService {
         response.setCreatedAt(certificate.getCreatedAt());
         return response;
     }
+
+    public byte[] downloadCertificate(String serialNumber) {
+        Certificate cert = certificateRepository.findBySerialNumber(serialNumber)
+                .orElseThrow(() -> new RuntimeException("Sertifikat nije pronađen"));
+        return loadCertificateBytesFromKeystore(cert.getKeystoreAlias());
+    }
+
+    private byte[] loadCertificateBytesFromKeystore(String alias) {
+        try {
+            String keystoreFile = keystorePath + alias + ".p12";
+
+            KeystorePassword kp = keystorePasswordRepository.findByKeystoreAlias(alias)
+                    .orElseThrow(() -> new RuntimeException("Lozinka za keystore nije pronađena"));
+            String password = decryptPassword(kp.getEncryptedPassword());
+
+            KeyStore ks = KeyStore.getInstance("PKCS12", "BC");
+            try (java.io.FileInputStream fis = new java.io.FileInputStream(keystoreFile)) {
+                ks.load(fis, password.toCharArray());
+            }
+
+            java.security.cert.Certificate cert = ks.getCertificate(alias);
+            byte[] encoded = cert.getEncoded();
+
+            String pem = "-----BEGIN CERTIFICATE-----\n" +
+                    Base64.getMimeEncoder(64, new byte[]{'\n'}).encodeToString(encoded) +
+                    "\n-----END CERTIFICATE-----\n";
+            return pem.getBytes(StandardCharsets.UTF_8);
+
+        } catch (Exception e) {
+            throw new RuntimeException("Greška pri učitavanju sertifikata iz keystore-a", e);
+        }
+    }
+
+    private String decryptPassword(String encryptedBase64) throws Exception {
+        validateMasterKey();
+        byte[] keyBytes = masterKey.substring(0, 32).getBytes(StandardCharsets.UTF_8);
+        SecretKeySpec key = new SecretKeySpec(keyBytes, "AES");
+
+        byte[] combined = Base64.getDecoder().decode(encryptedBase64);
+        byte[] iv = new byte[GCM_IV_LENGTH];
+        byte[] encrypted = new byte[combined.length - GCM_IV_LENGTH];
+        System.arraycopy(combined, 0, iv, 0, GCM_IV_LENGTH);
+        System.arraycopy(combined, GCM_IV_LENGTH, encrypted, 0, encrypted.length);
+
+        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+        cipher.init(Cipher.DECRYPT_MODE, key, new GCMParameterSpec(GCM_TAG_LENGTH_BITS, iv));
+        return new String(cipher.doFinal(encrypted), StandardCharsets.UTF_8);
+    }
+
+    public List<CertificateResponse> getCertificatesForUser(String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("Korisnik nije pronađen"));
+
+        return certificateRepository.findByOwner(user).stream()
+                .map(this::toCertificateResponse)
+                .toList();
+    }
 }

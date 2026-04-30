@@ -9,7 +9,7 @@ export interface CertificateResponse {
   commonName: string;
   organization: string;
   issuerSerialNumber: string;
-  certType: string;
+  certType: 'ROOT' | 'INTERMEDIATE' | 'END_ENTITY';
   validFrom: string;
   validTo: string;
   revoked: boolean;
@@ -24,6 +24,21 @@ export interface CreateRootCertificateRequest {
   country: string;
   validityYears: number;
 }
+
+export interface RevokeCertificateRequest {
+  serialNumber: string;
+  reason: RevocationReason;
+}
+
+export type RevocationReason =
+  | 'KEY_COMPROMISE'
+  | 'CA_COMPROMISE'
+  | 'AFFILIATION_CHANGED'
+  | 'SUPERSEDED'
+  | 'CESSATION_OF_OPERATION'
+  | 'CERTIFICATE_HOLD'
+  | 'PRIVILEGE_WITHDRAWN'
+  | 'UNSPECIFIED';
 
 @Injectable({ providedIn: 'root' })
 export class CertificateService {
@@ -43,10 +58,35 @@ export class CertificateService {
     });
   }
 
+  getCertificateBySerial(serial: string): Observable<CertificateResponse> {
+    return this.http.get<CertificateResponse>(`${this.api}/${serial}`, {
+      headers: this.buildAuthHeaders()
+    });
+  }
+
+  revokeCertificate(data: RevokeCertificateRequest): Observable<void> {
+    return this.http.post<void>(`${this.api}/revoke`, data, {
+      headers: this.buildAuthHeaders()
+    });
+  }
+
+  downloadCertificate(serial: string): Observable<Blob> {
+    return this.http.get(`${this.api}/${serial}/download`, {
+      headers: this.buildAuthHeaders(),
+      responseType: 'blob'
+    });
+  }
+
   private buildAuthHeaders(): HttpHeaders {
     const token = this.authService.getToken();
     return new HttpHeaders({
       Authorization: `Bearer ${token ?? ''}`
     });
   }
+
+  getMyCertificates(): Observable<CertificateResponse[]> {
+  return this.http.get<CertificateResponse[]>(`${this.api}/my`, {
+    headers: this.buildAuthHeaders()
+  });
+}
 }
