@@ -23,6 +23,9 @@ export interface CreateRootCertificateRequest {
   organizationalUnit: string;
   country: string;
   validityYears: number;
+  keyUsages: string[];
+  subjectKeyIdentifier: boolean;
+  authorityKeyIdentifier: boolean;
 }
 
 export interface RevokeCertificateRequest {
