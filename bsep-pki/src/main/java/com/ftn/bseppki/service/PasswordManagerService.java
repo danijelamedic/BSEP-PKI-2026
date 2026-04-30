@@ -31,11 +31,15 @@ public class PasswordManagerService {
     }
 
     @Transactional
-    public CreatePasswordEntryResponseDTO createPasswordEntry(Long ownerId, CreatePasswordEntryRequestDTO request) {
-        log.info("Creating password entry for ownerId={}", ownerId);
+    public CreatePasswordEntryResponseDTO createPasswordEntry(String email, CreatePasswordEntryRequestDTO request){
+        if (request.getEncryptedPassword() == null || request.getEncryptedPassword().isBlank()) {
+            throw new RuntimeException("Encrypted password is required");
+        }
 
-        User owner = userRepository.findById(ownerId)
-                .orElseThrow(() -> new RuntimeException("User not found with id: " + ownerId));
+        log.info("Creating password entry for user={}", email);
+
+        User owner = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found with email: " + email));
 
         validateEncryptionAlgorithm(request.getEncryptionAlgorithm());
         log.info("Encryption algorithm validated for create: {}", request.getEncryptionAlgorithm());
@@ -49,7 +53,7 @@ public class PasswordManagerService {
         entry.setCreatedBy(owner);
 
         PasswordEntry savedEntry = passwordEntryRepository.save(entry);
-        log.info("Password entry created successfully, entryId={}, ownerId={}", savedEntry.getId(), ownerId);
+        log.info("Password entry created successfully, entryId={}, ownerId={}", savedEntry.getId(), owner.getId());
 
         PasswordShare ownerShare = new PasswordShare();
         ownerShare.setPasswordEntry(savedEntry);
@@ -59,7 +63,7 @@ public class PasswordManagerService {
         ownerShare.setCreatedBy(owner);
 
         PasswordShare savedShare = passwordShareRepository.save(ownerShare);
-        log.info("Owner share created for entryId={}, userId={}", savedEntry.getId(), ownerId);
+        log.info("Password entry created successfully, entryId={}, ownerId={}", savedEntry.getId(), owner.getId());
 
         PasswordShareResponseDTO shareResponse = mapToPasswordShareResponse(savedShare);
 
@@ -87,10 +91,15 @@ public class PasswordManagerService {
     }
 
     @Transactional(readOnly = true)
-    public List<PasswordEntryResponseDTO> getEntriesByOwner(Long ownerId) {
-        log.info("Fetching all entries for ownerId={}", ownerId);
-        List<PasswordEntry> entries = passwordEntryRepository.findByOwnerId(ownerId);
-        log.info("Fetched {} entries for ownerId={}", entries.size(), ownerId);
+    public List<PasswordEntryResponseDTO> getEntriesByOwner(String email) {
+        User owner = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found with email: " + email));
+
+        log.info("Fetching all entries for ownerId={}", owner.getId());
+
+        List<PasswordEntry> entries = passwordEntryRepository.findByOwnerId(owner.getId());
+
+        log.info("Fetched {} entries for ownerId={}", entries.size(), owner.getId());
 
         return entries.stream()
                 .map(this::mapToPasswordEntryResponse)
@@ -117,12 +126,24 @@ public class PasswordManagerService {
     }
 
     @Transactional(readOnly = true)
-    public PasswordEntryResponseDTO getEntryById(Long entryId) {
-        log.info("Fetching password entry by entryId={}", entryId);
+    public PasswordEntryResponseDTO getEntryById(Long entryId, String email) {
+        log.info("Fetching password entry by entryId={} for user={}", entryId, email);
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found with email: " + email));
+
         PasswordEntry entry = passwordEntryRepository.findById(entryId)
                 .orElseThrow(() -> new RuntimeException("Password entry not found with id: " + entryId));
 
-        log.info("Password entry found, entryId={}", entryId);
+        boolean hasAccess = entry.getShares().stream()
+                .anyMatch(share -> share.getUser().getId().equals(user.getId()));
+
+        if (!hasAccess) {
+            log.warn("Unauthorized access attempt to password entryId={} by userId={}", entryId, user.getId());
+            throw new RuntimeException("You do not have access to this password entry");
+        }
+
+        log.info("Password entry found, entryId={}, userId={}", entryId, user.getId());
         return mapToPasswordEntryResponse(entry);
     }
 
@@ -169,10 +190,15 @@ public class PasswordManagerService {
     }
 
     @Transactional(readOnly = true)
-    public List<PasswordEntryResponseDTO> getSharedEntriesByUserId(Long userId) {
-        log.info("Fetching shared entries for userId={}", userId);
-        List<PasswordShare> shares = passwordShareRepository.findByUserId(userId);
-        log.info("Fetched {} shared entries for userId={}", shares.size(), userId);
+    public List<PasswordEntryResponseDTO> getSharedEntriesByUserId(String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found with email: " + email));
+
+        log.info("Fetching shared entries for userId={}", user.getId());
+
+        List<PasswordShare> shares = passwordShareRepository.findByUserId(user.getId());
+
+        log.info("Fetched {} shared entries for userId={}", shares.size(), user.getId());
 
         return shares.stream()
                 .map(PasswordShare::getPasswordEntry)

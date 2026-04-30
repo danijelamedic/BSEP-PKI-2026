@@ -139,7 +139,7 @@
               </div>
               <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 12L12 2M12 2H5M12 2v7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </div>
-            <div class="action-card">
+            <div class="action-card" (click)="openPasswordManager()">
               <div class="action-icon amber">
                 <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="1.4"/><path d="M10 6v4l3 2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
               </div>
@@ -215,10 +215,9 @@
                 </span>
               </td>
               <td class="actions-cell">
-<button class="action-btn"
-        title="Preuzmi"
-        [disabled]="c.revoked"
-        (click)="downloadCertificate(c.serialNumber, c.commonName)">                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 2v7M4 6l3 3 3-3M2 11h10" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <button class="action-btn" title="Preuzmi" [disabled]="c.revoked"
+                  (click)="downloadCertificate(c.serialNumber, c.commonName)">
+                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 2v7M4 6l3 3 3-3M2 11h10" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </button>
                 <button class="action-btn danger" title="Povuci sertifikat" [disabled]="c.revoked">
                   <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="5.5" stroke="currentColor" stroke-width="1.3"/><path d="M4.5 4.5l5 5M9.5 4.5l-5 5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>

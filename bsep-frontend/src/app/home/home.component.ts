@@ -87,8 +87,8 @@ export class HomeComponent implements OnInit, OnDestroy, AfterViewInit {
             ctx.beginPath();
             ctx.moveTo(p.x, p.y);
             ctx.lineTo(q.x, q.y);
-            ctx.strokeStyle = `rgba(239, 76, 147, ${0.08 * (1 - dist / 120)})`;
-            ctx.lineWidth = 0.5;
+            ctx.strokeStyle = `rgba(239, 76, 147, ${0.25 * (1 - dist / 120)})`;
+            ctx.lineWidth = 1.5;
             ctx.stroke();
           }
         });

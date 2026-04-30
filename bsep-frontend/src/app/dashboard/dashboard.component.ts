@@ -141,6 +141,10 @@ export class DashboardComponent implements OnInit {
     this.router.navigate(['/']);
   }
 
+  openPasswordManager(): void {
+    this.router.navigate(['/password-manager']);
+  }
+
   setSection(s: typeof this.activeSection): void {
     this.activeSection = s;
   }

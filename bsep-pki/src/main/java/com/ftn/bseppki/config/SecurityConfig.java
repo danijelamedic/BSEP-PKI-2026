@@ -29,13 +29,15 @@ public class SecurityConfig {
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 )
                 .authorizeHttpRequests(auth -> auth
-
                         .requestMatchers("/api/auth/register").permitAll()
                         .requestMatchers("/api/auth/activate").permitAll()
                         .requestMatchers("/api/auth/login").permitAll()
 
-                        .requestMatchers("/api/certificates/**").permitAll()
-                        .requestMatchers("/api/password-manager/**").permitAll()
+                        .requestMatchers("/api/certificates/root").hasRole("ADMIN")
+                        .requestMatchers("/api/certificates/my").authenticated()
+                        .requestMatchers("/api/certificates/*/download").authenticated()
+                        .requestMatchers("/api/certificates").hasRole("ADMIN")
+                        .requestMatchers("/api/password-manager/**").authenticated()
 
                         .anyRequest().authenticated()
                 )

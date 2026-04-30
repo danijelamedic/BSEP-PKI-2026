@@ -368,72 +368,6 @@
   &.green { color: #3dbf92; }
 }
 
-.hierarchy {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-}
-
-.hier-level {
-  padding: 12px 0;
-}
-
-.level-label {
-  font-size: 0.65rem;
-  letter-spacing: 0.1em;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  margin-bottom: 8px;
-}
-
-.cert-row {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.cert-node {
-  background: var(--bg-surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  padding: 10px 14px;
-  flex: 1;
-  min-width: 160px;
-  transition: border-color 0.15s;
-
-  &:hover { border-color: var(--border-hover); }
-
-  &.root-node {
-    border-color: rgba(192, 68, 154, 0.35);
-    background: rgba(192, 68, 154, 0.06);
-  }
-}
-
-.cert-node-name {
-  font-size: 0.88rem;
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
-.cert-node-detail {
-  font-size: 0.75rem;
-  color: var(--text-muted);
-  margin-top: 3px;
-}
-
-.cert-empty {
-  font-size: 0.82rem;
-  color: var(--text-muted);
-  font-style: italic;
-}
-
-.hier-connector {
-  width: 1px;
-  height: 16px;
-  background: var(--border);
-  margin-left: 6px;
-}
-
 .activity-panel { overflow: hidden; }
 
 .activity-list {
@@ -479,11 +413,6 @@
     white-space: nowrap;
     vertical-align: middle;
   }
-}
-
-.activity-actor {
-  font-weight: 600;
-  color: var(--text-primary);
 }
 
 .activity-time {
@@ -797,19 +726,6 @@
     color: var(--text-secondary);
     background: var(--bg-card);
   }
-}
-
-.role-badge {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: 20px;
-  padding: 6px 12px;
-  font-size: 0.78rem;
-  color: var(--text-secondary);
-  white-space: nowrap;
 }
 
 .quick-actions {
