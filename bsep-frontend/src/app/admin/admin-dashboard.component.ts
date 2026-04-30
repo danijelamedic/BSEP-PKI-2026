@@ -19,6 +19,10 @@ export class AdminDashboardComponent implements OnInit {
   success = '';
   certificates: CertificateResponse[] = [];
   form: FormGroup;
+  readonly availableKeyUsages = [
+    { value: 'KEY_CERT_SIGN', label: 'Key Cert Sign' },
+    { value: 'CRL_SIGN', label: 'CRL Sign' }
+  ];
 
   get totalCerts(): number { return this.certificates.length; }
   get activeCerts(): number { return this.certificates.filter(c => !c.revoked).length; }
@@ -36,7 +40,10 @@ export class AdminDashboardComponent implements OnInit {
       organization: ['', Validators.required],
       organizationalUnit: [''],
       country: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(2)]],
-      validityYears: [5, [Validators.required, Validators.min(1)]]
+      validityYears: [5, [Validators.required, Validators.min(1)]],
+      keyUsages: [[]],
+      subjectKeyIdentifier: [false],
+      authorityKeyIdentifier: [false]
     });
   }
 
@@ -71,13 +78,25 @@ export class AdminDashboardComponent implements OnInit {
     const payload = {
       ...this.form.value,
       organizationalUnit: this.form.value.organizationalUnit?.trim() ?? '',
-      country: this.form.value.country?.trim().toUpperCase() ?? ''
+      country: this.form.value.country?.trim().toUpperCase() ?? '',
+      keyUsages: this.form.value.keyUsages ?? [],
+      subjectKeyIdentifier: this.form.value.subjectKeyIdentifier ?? false,
+      authorityKeyIdentifier: this.form.value.authorityKeyIdentifier ?? false
     };
 
     this.certificateService.createRootCertificate(payload).subscribe({
       next: (certificate) => {
         this.success = `Root sertifikat "${certificate.commonName}" je uspešno kreiran.`;
-        this.form.reset({ commonName: '', organization: '', organizationalUnit: '', country: '', validityYears: 5 });
+        this.form.reset({
+          commonName: '',
+          organization: '',
+          organizationalUnit: '',
+          country: '',
+          validityYears: 5,
+          keyUsages: [],
+          subjectKeyIdentifier: false,
+          authorityKeyIdentifier: false
+        });
         this.loadCertificates();
         this.isSubmitting = false;
       },
@@ -127,5 +146,22 @@ export class AdminDashboardComponent implements OnInit {
 
   formatDate(dateStr: string): string {
     return new Date(dateStr).toLocaleDateString('sr-RS', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  }
+
+  onKeyUsageChange(keyUsage: string, event: Event): void {
+    const checked = (event.target as HTMLInputElement).checked;
+    const currentValues: string[] = this.form.value.keyUsages ?? [];
+
+    if (checked) {
+      this.form.patchValue({ keyUsages: [...new Set([...currentValues, keyUsage])] });
+      return;
+    }
+
+    this.form.patchValue({ keyUsages: currentValues.filter(value => value !== keyUsage) });
+  }
+
+  isKeyUsageSelected(keyUsage: string): boolean {
+    const currentValues: string[] = this.form.value.keyUsages ?? [];
+    return currentValues.includes(keyUsage);
   }
 }

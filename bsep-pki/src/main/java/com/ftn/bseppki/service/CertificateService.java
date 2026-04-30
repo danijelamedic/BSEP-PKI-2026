@@ -16,6 +16,7 @@ import org.bouncycastle.asn1.x509.BasicConstraints;
 import org.bouncycastle.asn1.x509.Extension;
 import org.bouncycastle.asn1.x509.KeyUsage;
 import org.bouncycastle.cert.X509v3CertificateBuilder;
+import org.bouncycastle.cert.jcajce.JcaX509ExtensionUtils;
 import org.bouncycastle.cert.jcajce.JcaX509CertificateConverter;
 import org.bouncycastle.cert.jcajce.JcaX509v3CertificateBuilder;
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
@@ -43,6 +44,8 @@ import java.time.ZoneId;
 import java.util.Base64;
 import java.util.Date;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
@@ -52,6 +55,7 @@ public class CertificateService {
     private static final int GCM_TAG_LENGTH_BITS = 128;
     private static final int KEYSTORE_PASSWORD_LENGTH = 32;
     private static final String PASSWORD_CHARSET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+    private static final Set<String> SUPPORTED_KEY_USAGES = Set.of("KEY_CERT_SIGN", "CRL_SIGN");
 
     private final CertificateRepository certificateRepository;
     private final KeystorePasswordRepository keystorePasswordRepository;
@@ -60,7 +64,7 @@ public class CertificateService {
     @Value("${keystore.path:keystores/}")
     private String keystorePath;
 
-    @Value("${keystore.master-key:defaultMasterKey12345678901234}")
+    @Value("${keystore.master-key}")
     private String masterKey;
 
     static {
@@ -81,7 +85,9 @@ public class CertificateService {
                     .toInstant());
             BigInteger serialNumber = new BigInteger(160, new SecureRandom());
 
-            X509Certificate cert = generateRootCertificate(subject, keyPair, notBefore, notAfter, serialNumber);
+            X509Certificate cert = generateRootCertificate(
+                    subject, keyPair, notBefore, notAfter, serialNumber, request.getKeyUsages(),
+                    request.isSubjectKeyIdentifier(), request.isAuthorityKeyIdentifier());
             String alias = generateKeystoreAlias();
             String keystorePassword = generateRandomPassword();
             String encryptedPassword = encryptPassword(keystorePassword);
@@ -131,13 +137,20 @@ public class CertificateService {
     }
 
     private X509Certificate generateRootCertificate(X500Name subject, KeyPair keyPair, Date notBefore,
-                                                     Date notAfter, BigInteger serialNumber) throws Exception {
+                                                     Date notAfter, BigInteger serialNumber,
+                                                     List<String> requestedKeyUsages,
+                                                     boolean includeSubjectKeyIdentifier,
+                                                     boolean includeAuthorityKeyIdentifier) throws Exception {
         X509v3CertificateBuilder certBuilder = new JcaX509v3CertificateBuilder(
                 subject, serialNumber, notBefore, notAfter, subject, keyPair.getPublic());
 
         certBuilder.addExtension(Extension.basicConstraints, true, new BasicConstraints(true));
-        certBuilder.addExtension(Extension.keyUsage, true,
-                new KeyUsage(KeyUsage.keyCertSign | KeyUsage.cRLSign));
+        int keyUsageMask = buildKeyUsageMask(requestedKeyUsages);
+        if (keyUsageMask != 0) {
+            certBuilder.addExtension(Extension.keyUsage, true, new KeyUsage(keyUsageMask));
+        }
+        addOptionalKeyIdentifierExtensions(
+                certBuilder, keyPair, includeSubjectKeyIdentifier, includeAuthorityKeyIdentifier);
 
         ContentSigner signer = new JcaContentSignerBuilder("SHA256WithRSA")
                 .setProvider("BC")
@@ -149,6 +162,57 @@ public class CertificateService {
         cert.checkValidity();
         cert.verify(keyPair.getPublic());
         return cert;
+    }
+
+    private void addOptionalKeyIdentifierExtensions(X509v3CertificateBuilder certBuilder, KeyPair keyPair,
+                                                     boolean includeSubjectKeyIdentifier,
+                                                     boolean includeAuthorityKeyIdentifier) throws Exception {
+        JcaX509ExtensionUtils extensionUtils = new JcaX509ExtensionUtils();
+
+        if (includeSubjectKeyIdentifier) {
+            certBuilder.addExtension(
+                    Extension.subjectKeyIdentifier,
+                    false,
+                    extensionUtils.createSubjectKeyIdentifier(keyPair.getPublic())
+            );
+        }
+
+        if (includeAuthorityKeyIdentifier) {
+            certBuilder.addExtension(
+                    Extension.authorityKeyIdentifier,
+                    false,
+                    extensionUtils.createAuthorityKeyIdentifier(keyPair.getPublic())
+            );
+        }
+    }
+
+    private int buildKeyUsageMask(List<String> requestedKeyUsages) {
+        if (requestedKeyUsages == null || requestedKeyUsages.isEmpty()) {
+            return 0;
+        }
+
+        int mask = 0;
+        for (String keyUsage : requestedKeyUsages) {
+            String normalized = normalizeKeyUsage(keyUsage);
+            mask |= switch (normalized) {
+                case "KEY_CERT_SIGN" -> KeyUsage.keyCertSign;
+                case "CRL_SIGN" -> KeyUsage.cRLSign;
+                default -> throw new RuntimeException("Nepodržana key usage ekstenzija: " + keyUsage);
+            };
+        }
+        return mask;
+    }
+
+    private String normalizeKeyUsage(String keyUsage) {
+        if (keyUsage == null) {
+            throw new RuntimeException("Key usage vrednost ne sme biti null");
+        }
+
+        String normalized = keyUsage.trim().toUpperCase(Locale.ROOT);
+        if (!SUPPORTED_KEY_USAGES.contains(normalized)) {
+            throw new RuntimeException("Nepodržana key usage ekstenzija: " + keyUsage);
+        }
+        return normalized;
     }
 
     private String generateKeystoreAlias() {

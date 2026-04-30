@@ -30,7 +30,10 @@ export class DashboardComponent implements OnInit {
     organization: '',
     organizationalUnit: '',
     country: '',
-    validityYears: 10
+    validityYears: 10,
+    keyUsages: [],
+    subjectKeyIdentifier: false,
+    authorityKeyIdentifier: false
   };
 
   get totalCerts(): number { return this.certificates.length; }
@@ -85,7 +88,16 @@ export class DashboardComponent implements OnInit {
   }
 
   openCreateRootModal(): void {
-    this.rootForm = { commonName: '', organization: '', organizationalUnit: '', country: '', validityYears: 10 };
+    this.rootForm = {
+      commonName: '',
+      organization: '',
+      organizationalUnit: '',
+      country: '',
+      validityYears: 10,
+      keyUsages: [],
+      subjectKeyIdentifier: false,
+      authorityKeyIdentifier: false
+    };
     this.createRootError = '';
     this.createRootSuccess = false;
     this.showCreateRootModal = true;

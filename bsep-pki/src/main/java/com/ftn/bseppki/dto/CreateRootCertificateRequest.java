@@ -6,6 +6,9 @@ import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.Pattern;
 import lombok.Data;
 
+import java.util.ArrayList;
+import java.util.List;
+
 @Data
 public class CreateRootCertificateRequest {
 
@@ -25,4 +28,10 @@ public class CreateRootCertificateRequest {
 
     @Positive
     private int validityYears = 10;
+
+    private List<String> keyUsages = new ArrayList<>();
+
+    private boolean subjectKeyIdentifier;
+
+    private boolean authorityKeyIdentifier;
 }
