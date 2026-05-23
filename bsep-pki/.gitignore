@@ -47,3 +47,7 @@ application-local.properties
 
 #Keys
 *.pem
+
+# Keystore files
+keystores/
+*.p12
