@@ -2,6 +2,7 @@ package com.ftn.bseppki.controller;
 
 import com.ftn.bseppki.dto.CreateCsrRequestDTO;
 import com.ftn.bseppki.dto.CsrResponseDTO;
+import com.ftn.bseppki.dto.RejectCsrRequestDTO;
 import com.ftn.bseppki.service.CertificateSigningRequestService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -32,6 +33,21 @@ public class CertificateSigningRequestController {
     public ResponseEntity<List<CsrResponseDTO>> getMyCsrRequests(Authentication authentication) {
         return ResponseEntity.ok(
                 csrService.getMyCsrRequests(authentication.getName())
+        );
+    }
+
+    @GetMapping
+    public ResponseEntity<List<CsrResponseDTO>> getAllCsrRequests() {
+        return ResponseEntity.ok(csrService.getAllCsrRequests());
+    }
+
+    @PostMapping("/{id}/reject")
+    public ResponseEntity<CsrResponseDTO> reject(
+            @PathVariable Long id,
+            @Valid @RequestBody RejectCsrRequestDTO request
+    ) {
+        return ResponseEntity.ok(
+                csrService.reject(id, request.getReason())
         );
     }
 }

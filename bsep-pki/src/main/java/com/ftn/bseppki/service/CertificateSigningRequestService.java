@@ -4,6 +4,7 @@ import com.ftn.bseppki.dto.CreateCsrRequestDTO;
 import com.ftn.bseppki.dto.CsrResponseDTO;
 import com.ftn.bseppki.model.Certificate;
 import com.ftn.bseppki.model.CertificateSigningRequest;
+import com.ftn.bseppki.model.CsrStatus;
 import com.ftn.bseppki.model.User;
 import com.ftn.bseppki.repository.CertificateRepository;
 import com.ftn.bseppki.repository.CertificateSigningRequestRepository;
@@ -19,6 +20,7 @@ import org.bouncycastle.pkcs.PKCS10CertificationRequest;
 
 import java.io.StringReader;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -112,5 +114,32 @@ public class CertificateSigningRequestService {
                 .stream()
                 .map(this::toResponse)
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<CsrResponseDTO> getAllCsrRequests() {
+        return csrRepository.findAll()
+                .stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
+    @Transactional
+    public CsrResponseDTO reject(Long csrId, String reason) {
+
+        CertificateSigningRequest csr = csrRepository.findById(csrId)
+                .orElseThrow(() -> new RuntimeException("CSR not found"));
+
+        if (csr.getStatus() != CsrStatus.PENDING) {
+            throw new RuntimeException("CSR already processed");
+        }
+
+        csr.setStatus(CsrStatus.REJECTED);
+        csr.setRejectionReason(reason);
+        csr.setProcessedAt(LocalDateTime.now());
+
+        csrRepository.save(csr);
+
+        return toResponse(csr);
     }
 }
