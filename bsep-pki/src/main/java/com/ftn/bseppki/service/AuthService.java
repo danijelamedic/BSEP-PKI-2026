@@ -7,10 +7,13 @@ import com.ftn.bseppki.model.User;
 import com.ftn.bseppki.repository.ActivationTokenRepository;
 import com.ftn.bseppki.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestTemplate;
 
 import java.time.LocalDateTime;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -22,6 +25,10 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final EmailService emailService;
     private final JwtService jwtService;
+    private final RestTemplate restTemplate;
+
+    @Value("${recaptcha.secret-key}")
+    private String recaptchaSecretKey;
 
     public void register(RegisterRequest request) {
         if (userRepository.existsByEmail(request.getEmail())) {
@@ -68,8 +75,14 @@ public class AuthService {
     }
 
     public String login(LoginRequest request) {
+        verifyRecaptcha(request.getRecaptchaToken());
+
         User user = userRepository.findByEmail(request.getEmail())
                 .orElseThrow(() -> new RuntimeException("Pogrešan email ili lozinka"));
+
+        System.out.println("User found: " + user.getEmail());
+        System.out.println("Is active: " + user.isActive());
+        System.out.println("Password matches: " + passwordEncoder.matches(request.getPassword(), user.getPassword()));
 
         if (!user.isActive()) {
             throw new RuntimeException("Nalog nije aktiviran");
@@ -80,5 +93,23 @@ public class AuthService {
         }
 
         return jwtService.generateToken(user);
+    }
+
+    private void verifyRecaptcha(String token) {
+        String url = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
+
+        org.springframework.http.HttpHeaders headers = new org.springframework.http.HttpHeaders();
+        headers.setContentType(org.springframework.http.MediaType.APPLICATION_FORM_URLENCODED);
+
+        String body = "secret=" + recaptchaSecretKey + "&response=" + token;
+
+        org.springframework.http.HttpEntity<String> request = new org.springframework.http.HttpEntity<>(body, headers);
+
+        Map response = restTemplate.postForObject(url, request, Map.class);
+        System.out.println("Turnstile response: " + response);
+
+        if (response == null || !Boolean.TRUE.equals(response.get("success"))) {
+            throw new RuntimeException("reCAPTCHA validacija nije uspela");
+        }
     }
 }
