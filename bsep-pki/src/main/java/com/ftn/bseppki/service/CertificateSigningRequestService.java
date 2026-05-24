@@ -63,6 +63,7 @@ public class CertificateSigningRequestService {
         csr.setCsrPem(request.getCsrPem());
         csr.setRequestedBy(user);
         csr.setIssuerCertificate(issuerCertificate);
+        csr.setValidityDays(request.getValidityDays());
 
         PKCS10CertificationRequest parsedCsr = parseCsr(request.getCsrPem());
         X500Name subject = parsedCsr.getSubject();
@@ -118,6 +119,7 @@ public class CertificateSigningRequestService {
         response.setCreatedAt(csr.getCreatedAt());
         response.setProcessedAt(csr.getProcessedAt());
         response.setRejectionReason(csr.getRejectionReason());
+        response.setValidityDays(csr.getValidityDays());
         return response;
     }
 
@@ -191,7 +193,7 @@ public class CertificateSigningRequestService {
 
             Date requestedNotAfter = Date.from(
                     LocalDateTime.now()
-                            .plusYears(1)
+                            .plusDays(csr.getValidityDays())
                             .atZone(ZoneId.systemDefault())
                             .toInstant()
             );

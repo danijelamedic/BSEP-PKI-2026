@@ -17,6 +17,7 @@ public class CsrResponseDTO {
     private String locality;
     private String state;
     private String email;
+    private Integer validityDays;
 
     private CsrStatus status;
 

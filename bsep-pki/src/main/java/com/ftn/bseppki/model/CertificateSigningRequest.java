@@ -25,6 +25,9 @@ public class CertificateSigningRequest {
     @JoinColumn(name = "issuer_certificate_id", nullable = false)
     private Certificate issuerCertificate;
 
+    @Column(name = "validity_days", nullable = false)
+    private Integer validityDays;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private CsrStatus status = CsrStatus.PENDING;

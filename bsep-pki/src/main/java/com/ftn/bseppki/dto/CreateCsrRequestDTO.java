@@ -1,5 +1,6 @@
 package com.ftn.bseppki.dto;
 
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
@@ -12,4 +13,8 @@ public class CreateCsrRequestDTO {
 
     @NotNull
     private Long issuerCertificateId;
+
+    @NotNull
+    @Min(1)
+    private Integer validityDays;
 }
