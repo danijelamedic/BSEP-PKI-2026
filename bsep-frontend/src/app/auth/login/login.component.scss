@@ -159,92 +159,10 @@ label {
   }
 }
 
-.captcha-row {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-
-  .captcha-box {
-    flex: 0 0 auto;
-    background: rgba(255, 255, 255, 0.07);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 12px;
-    padding: 10px 14px;
-    color: #e8317a;
-    font-family: 'Courier New', monospace;
-    font-weight: 700;
-    font-size: 1rem;
-    letter-spacing: 0.1em;
-    white-space: nowrap;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 110px;
-
-    .captcha-refresh {
-      background: none;
-      border: none;
-      padding: 2px;
-      cursor: pointer;
-      color: rgba(255,255,255,0.4);
-      box-shadow: none;
-      font-size: 0;
-      display: flex;
-
-      svg {
-        width: 15px;
-        height: 15px;
-      }
-
-      &:hover { color: rgba(255,255,255,0.8); }
-    }
-  }
-
-  .input-wrap {
-    flex: 1;
-  }
-}
-
 .options-row {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
   align-items: center;
-
-  .remember {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 0.87rem;
-    color: rgba(255,255,255,0.65);
-    cursor: pointer;
-  }
-
-  .toggle {
-    width: 36px;
-    height: 20px;
-    border-radius: 999px;
-    background: #e8317a;
-    position: relative;
-    flex-shrink: 0;
-    transition: background 0.2s;
-
-    &::after {
-      content: '';
-      position: absolute;
-      top: 3px;
-      left: 18px;
-      width: 14px;
-      height: 14px;
-      border-radius: 50%;
-      background: #fff;
-      transition: left 0.2s;
-    }
-
-    &.off {
-      background: rgba(255,255,255,0.18);
-      &::after { left: 3px; }
-    }
-  }
 
   .forgot-link {
     font-size: 0.87rem;

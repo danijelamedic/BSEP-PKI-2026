@@ -1,6 +1,8 @@
 package com.ftn.bseppki.service;
 
 import com.ftn.bseppki.dto.CertificateResponse;
+import com.ftn.bseppki.dto.CreateEndEntityCertificateRequest;
+import com.ftn.bseppki.dto.CreateIntermediateCertificateRequest;
 import com.ftn.bseppki.dto.CreateRootCertificateRequest;
 import com.ftn.bseppki.model.Certificate;
 import com.ftn.bseppki.model.KeystorePassword;
@@ -107,6 +109,121 @@ public class CertificateService {
         }
     }
 
+    @Transactional
+    public CertificateResponse createIntermediateCertificate(
+            CreateIntermediateCertificateRequest request, String adminEmail) {
+        try {
+            User admin = validateAdmin(adminEmail);
+
+            Certificate issuerEntity = certificateRepository
+                    .findBySerialNumber(request.getIssuerSerialNumber())
+                    .orElseThrow(() -> new RuntimeException("Issuer sertifikat nije pronađen"));
+
+            validateIssuer(issuerEntity);
+
+            String issuerAlias = issuerEntity.getKeystoreAlias();
+            KeystorePassword issuerKp = keystorePasswordRepository.findByKeystoreAlias(issuerAlias)
+                    .orElseThrow(() -> new RuntimeException("Lozinka za issuer keystore nije pronađena"));
+            String issuerPassword = decryptPassword(issuerKp.getEncryptedPassword());
+
+            KeyStore issuerKs = loadKeystore(issuerAlias, issuerPassword);
+            PrivateKey issuerPrivateKey = (PrivateKey) issuerKs.getKey(issuerAlias, issuerPassword.toCharArray());
+            X509Certificate issuerCert = (X509Certificate) issuerKs.getCertificate(issuerAlias);
+
+            KeyPair keyPair = generateKeyPair();
+            X500Name subject = buildSubjectFromIntermediateRequest(request);
+            X500Name issuerName = new X500Name(issuerCert.getSubjectX500Principal().getName());
+
+            Date notBefore = new Date();
+            Date notAfter = calculateNotAfter(request.getValidityYears(), issuerCert);
+            BigInteger serialNumber = new BigInteger(160, new SecureRandom());
+
+            X509Certificate newCert = generateSignedCertificate(
+                    subject, issuerName, keyPair.getPublic(), issuerPrivateKey,
+                    notBefore, notAfter, serialNumber,
+                    request.getKeyUsages(), true,
+                    request.isSubjectKeyIdentifier(), request.isAuthorityKeyIdentifier(),
+                    issuerCert);
+
+            String alias = "intermediate-" + UUID.randomUUID().toString().substring(0, 8);
+            String keystorePassword = generateRandomPassword();
+            String encryptedPassword = encryptPassword(keystorePassword);
+
+            saveToKeystoreWithChain(alias, keyPair.getPrivate(),
+                    new X509Certificate[]{newCert, issuerCert}, keystorePassword);
+
+            Certificate savedCert = certificateRepository.save(
+                    buildCertificateEntityGeneric(
+                            request.getCommonName(), request.getOrganization(),
+                            admin, serialNumber, notBefore, notAfter,
+                            alias, "INTERMEDIATE", issuerEntity.getSerialNumber())
+            );
+            keystorePasswordRepository.save(
+                    buildKeystorePasswordEntity(admin, alias, encryptedPassword));
+
+            return toCertificateResponse(savedCert);
+        } catch (Exception e) {
+            throw new RuntimeException("Greška pri kreiranju intermediate sertifikata", e);
+        }
+    }
+
+    @Transactional
+    public CertificateResponse createEndEntityCertificate(
+            CreateEndEntityCertificateRequest request, String adminEmail) {
+        try {
+            User admin = validateAdmin(adminEmail);
+
+            Certificate issuerEntity = certificateRepository
+                    .findBySerialNumber(request.getIssuerSerialNumber())
+                    .orElseThrow(() -> new RuntimeException("Issuer sertifikat nije pronađen"));
+
+            validateIssuer(issuerEntity);
+
+            String issuerAlias = issuerEntity.getKeystoreAlias();
+            KeystorePassword issuerKp = keystorePasswordRepository.findByKeystoreAlias(issuerAlias)
+                    .orElseThrow(() -> new RuntimeException("Lozinka za issuer keystore nije pronađena"));
+            String issuerPassword = decryptPassword(issuerKp.getEncryptedPassword());
+
+            KeyStore issuerKs = loadKeystore(issuerAlias, issuerPassword);
+            PrivateKey issuerPrivateKey = (PrivateKey) issuerKs.getKey(issuerAlias, issuerPassword.toCharArray());
+            X509Certificate issuerCert = (X509Certificate) issuerKs.getCertificate(issuerAlias);
+
+            KeyPair keyPair = generateKeyPair();
+            X500Name subject = buildSubjectFromEndEntityRequest(request);
+            X500Name issuerName = new X500Name(issuerCert.getSubjectX500Principal().getName());
+
+            Date notBefore = new Date();
+            Date notAfter = calculateNotAfter(request.getValidityYears(), issuerCert);
+            BigInteger serialNumber = new BigInteger(160, new SecureRandom());
+
+            X509Certificate newCert = generateSignedCertificate(
+                    subject, issuerName, keyPair.getPublic(), issuerPrivateKey,
+                    notBefore, notAfter, serialNumber,
+                    request.getKeyUsages(), false,
+                    request.isSubjectKeyIdentifier(), request.isAuthorityKeyIdentifier(),
+                    issuerCert);
+
+            String alias = "ee-" + UUID.randomUUID().toString().substring(0, 8);
+            String keystorePassword = generateRandomPassword();
+            String encryptedPassword = encryptPassword(keystorePassword);
+
+            saveEndEntityToKeystore(alias, newCert, keystorePassword);
+
+            Certificate savedCert = certificateRepository.save(
+                    buildCertificateEntityGeneric(
+                            request.getCommonName(), request.getOrganization(),
+                            admin, serialNumber, notBefore, notAfter,
+                            alias, "END_ENTITY", issuerEntity.getSerialNumber())
+            );
+            keystorePasswordRepository.save(
+                    buildKeystorePasswordEntity(admin, alias, encryptedPassword));
+
+            return toCertificateResponse(savedCert);
+        } catch (Exception e) {
+            throw new RuntimeException("Greška pri kreiranju end-entity sertifikata", e);
+        }
+    }
+
     private User validateAdmin(String adminEmail) {
         User admin = userRepository.findByEmail(adminEmail)
                 .orElseThrow(() -> new RuntimeException("Admin nije pronađen"));
@@ -114,6 +231,19 @@ public class CertificateService {
             throw new RuntimeException("Samo administrator može kreirati root sertifikat");
         }
         return admin;
+    }
+
+    private void validateIssuer(Certificate issuerEntity) {
+        if (issuerEntity.isRevoked()) {
+            throw new RuntimeException("Issuer sertifikat je povučen i ne može se koristiti za potpisivanje");
+        }
+        if (issuerEntity.getValidTo().isBefore(LocalDateTime.now())) {
+            throw new RuntimeException("Issuer sertifikat je istekao");
+        }
+        if (!issuerEntity.getCertType().equals("ROOT") &&
+                !issuerEntity.getCertType().equals("INTERMEDIATE")) {
+            throw new RuntimeException("Izabrani sertifikat nije CA sertifikat");
+        }
     }
 
     private KeyPair generateKeyPair() throws Exception {
@@ -136,11 +266,37 @@ public class CertificateService {
         return nameBuilder.build();
     }
 
+    private X500Name buildSubjectFromIntermediateRequest(CreateIntermediateCertificateRequest request) {
+        X500NameBuilder nameBuilder = new X500NameBuilder(BCStyle.INSTANCE);
+        nameBuilder.addRDN(BCStyle.CN, request.getCommonName());
+        nameBuilder.addRDN(BCStyle.O, request.getOrganization());
+        if (hasText(request.getOrganizationalUnit())) {
+            nameBuilder.addRDN(BCStyle.OU, request.getOrganizationalUnit());
+        }
+        if (hasText(request.getCountry())) {
+            nameBuilder.addRDN(BCStyle.C, request.getCountry());
+        }
+        return nameBuilder.build();
+    }
+
+    private X500Name buildSubjectFromEndEntityRequest(CreateEndEntityCertificateRequest request) {
+        X500NameBuilder nameBuilder = new X500NameBuilder(BCStyle.INSTANCE);
+        nameBuilder.addRDN(BCStyle.CN, request.getCommonName());
+        nameBuilder.addRDN(BCStyle.O, request.getOrganization());
+        if (hasText(request.getOrganizationalUnit())) {
+            nameBuilder.addRDN(BCStyle.OU, request.getOrganizationalUnit());
+        }
+        if (hasText(request.getCountry())) {
+            nameBuilder.addRDN(BCStyle.C, request.getCountry());
+        }
+        return nameBuilder.build();
+    }
+
     private X509Certificate generateRootCertificate(X500Name subject, KeyPair keyPair, Date notBefore,
-                                                     Date notAfter, BigInteger serialNumber,
-                                                     List<String> requestedKeyUsages,
-                                                     boolean includeSubjectKeyIdentifier,
-                                                     boolean includeAuthorityKeyIdentifier) throws Exception {
+                                                    Date notAfter, BigInteger serialNumber,
+                                                    List<String> requestedKeyUsages,
+                                                    boolean includeSubjectKeyIdentifier,
+                                                    boolean includeAuthorityKeyIdentifier) throws Exception {
         X509v3CertificateBuilder certBuilder = new JcaX509v3CertificateBuilder(
                 subject, serialNumber, notBefore, notAfter, subject, keyPair.getPublic());
 
@@ -164,9 +320,50 @@ public class CertificateService {
         return cert;
     }
 
+    private X509Certificate generateSignedCertificate(
+            X500Name subject, X500Name issuer, java.security.PublicKey subjectPublicKey,
+            PrivateKey issuerPrivateKey, Date notBefore, Date notAfter,
+            BigInteger serialNumber, List<String> requestedKeyUsages,
+            boolean isCA, boolean includeSubjectKeyIdentifier,
+            boolean includeAuthorityKeyIdentifier,
+            X509Certificate issuerCert) throws Exception {
+
+        X509v3CertificateBuilder certBuilder = new JcaX509v3CertificateBuilder(
+                issuer, serialNumber, notBefore, notAfter, subject, subjectPublicKey);
+
+        certBuilder.addExtension(Extension.basicConstraints, true, new BasicConstraints(isCA));
+
+        int keyUsageMask = buildKeyUsageMask(requestedKeyUsages);
+        if (keyUsageMask != 0) {
+            certBuilder.addExtension(Extension.keyUsage, true, new KeyUsage(keyUsageMask));
+        }
+
+        JcaX509ExtensionUtils extensionUtils = new JcaX509ExtensionUtils();
+        if (includeSubjectKeyIdentifier) {
+            certBuilder.addExtension(Extension.subjectKeyIdentifier, false,
+                    extensionUtils.createSubjectKeyIdentifier(subjectPublicKey));
+        }
+        if (includeAuthorityKeyIdentifier) {
+            certBuilder.addExtension(Extension.authorityKeyIdentifier, false,
+                    extensionUtils.createAuthorityKeyIdentifier(issuerCert.getPublicKey()));
+        }
+
+        ContentSigner signer = new JcaContentSignerBuilder("SHA256WithRSA")
+                .setProvider("BC")
+                .build(issuerPrivateKey);
+
+        X509Certificate cert = new JcaX509CertificateConverter()
+                .setProvider("BC")
+                .getCertificate(certBuilder.build(signer));
+
+        cert.checkValidity();
+        cert.verify(issuerCert.getPublicKey());
+        return cert;
+    }
+
     private void addOptionalKeyIdentifierExtensions(X509v3CertificateBuilder certBuilder, KeyPair keyPair,
-                                                     boolean includeSubjectKeyIdentifier,
-                                                     boolean includeAuthorityKeyIdentifier) throws Exception {
+                                                    boolean includeSubjectKeyIdentifier,
+                                                    boolean includeAuthorityKeyIdentifier) throws Exception {
         JcaX509ExtensionUtils extensionUtils = new JcaX509ExtensionUtils();
 
         if (includeSubjectKeyIdentifier) {
@@ -219,6 +416,24 @@ public class CertificateService {
         return "root-" + UUID.randomUUID().toString().substring(0, 8);
     }
 
+    private KeyStore loadKeystore(String alias, String password) throws Exception {
+        String keystoreFile = keystorePath + alias + ".p12";
+        KeyStore ks = KeyStore.getInstance("PKCS12", "BC");
+        try (java.io.FileInputStream fis = new java.io.FileInputStream(keystoreFile)) {
+            ks.load(fis, password.toCharArray());
+        }
+        return ks;
+    }
+
+    private Date calculateNotAfter(int requestedYears, X509Certificate issuerCert) {
+        Date requestedNotAfter = Date.from(LocalDateTime.now()
+                .plusYears(requestedYears)
+                .atZone(ZoneId.systemDefault())
+                .toInstant());
+        Date issuerNotAfter = issuerCert.getNotAfter();
+        return requestedNotAfter.before(issuerNotAfter) ? requestedNotAfter : issuerNotAfter;
+    }
+
     private Certificate buildCertificateEntity(CreateRootCertificateRequest request, User admin,
                                                BigInteger serialNumber, Date notBefore, Date notAfter,
                                                String alias) {
@@ -232,6 +447,23 @@ public class CertificateService {
         certificate.setOwner(admin);
         certificate.setKeystoreAlias(alias);
         certificate.setIssuerSerialNumber(serialNumber.toString(16));
+        return certificate;
+    }
+
+    private Certificate buildCertificateEntityGeneric(
+            String commonName, String organization, User owner,
+            BigInteger serialNumber, Date notBefore, Date notAfter,
+            String alias, String certType, String issuerSerialNumber) {
+        Certificate certificate = new Certificate();
+        certificate.setSerialNumber(serialNumber.toString(16));
+        certificate.setCommonName(commonName);
+        certificate.setOrganization(organization);
+        certificate.setCertType(certType);
+        certificate.setValidFrom(LocalDateTime.ofInstant(notBefore.toInstant(), ZoneId.systemDefault()));
+        certificate.setValidTo(LocalDateTime.ofInstant(notAfter.toInstant(), ZoneId.systemDefault()));
+        certificate.setOwner(owner);
+        certificate.setKeystoreAlias(alias);
+        certificate.setIssuerSerialNumber(issuerSerialNumber);
         return certificate;
     }
 
@@ -255,6 +487,35 @@ public class CertificateService {
         ks.load(null, password.toCharArray());
         ks.setKeyEntry(alias, privateKey, password.toCharArray(),
                 new java.security.cert.Certificate[]{cert});
+
+        try (FileOutputStream fos = new FileOutputStream(keystoreFile)) {
+            ks.store(fos, password.toCharArray());
+        }
+    }
+
+    private void saveToKeystoreWithChain(String alias, PrivateKey privateKey,
+                                         X509Certificate[] chain, String password) throws Exception {
+        java.io.File dir = new java.io.File(keystorePath);
+        if (!dir.exists()) dir.mkdirs();
+
+        String keystoreFile = keystorePath + alias + ".p12";
+        KeyStore ks = KeyStore.getInstance("PKCS12", "BC");
+        ks.load(null, password.toCharArray());
+        ks.setKeyEntry(alias, privateKey, password.toCharArray(), chain);
+
+        try (FileOutputStream fos = new FileOutputStream(keystoreFile)) {
+            ks.store(fos, password.toCharArray());
+        }
+    }
+
+    private void saveEndEntityToKeystore(String alias, X509Certificate cert, String password) throws Exception {
+        java.io.File dir = new java.io.File(keystorePath);
+        if (!dir.exists()) dir.mkdirs();
+
+        String keystoreFile = keystorePath + alias + ".p12";
+        KeyStore ks = KeyStore.getInstance("PKCS12", "BC");
+        ks.load(null, password.toCharArray());
+        ks.setCertificateEntry(alias, cert);
 
         try (FileOutputStream fos = new FileOutputStream(keystoreFile)) {
             ks.store(fos, password.toCharArray());

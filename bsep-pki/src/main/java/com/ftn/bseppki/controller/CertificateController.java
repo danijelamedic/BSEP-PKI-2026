@@ -10,6 +10,9 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import com.ftn.bseppki.dto.CreateEndEntityCertificateRequest;
+import com.ftn.bseppki.dto.CreateIntermediateCertificateRequest;
+
 
 import java.util.List;
 
@@ -48,4 +51,23 @@ public class CertificateController {
     public ResponseEntity<List<CertificateResponse>> getAllCertificates() {
         return ResponseEntity.ok(certificateService.getAllCertificates());
     }
+
+    @PostMapping("/intermediate")
+    public ResponseEntity<CertificateResponse> createIntermediateCertificate(
+            @Valid @RequestBody CreateIntermediateCertificateRequest request,
+            Authentication authentication) {
+        CertificateResponse cert = certificateService.createIntermediateCertificate(
+                request, authentication.getName());
+        return ResponseEntity.ok(cert);
+    }
+
+    @PostMapping("/end-entity")
+    public ResponseEntity<CertificateResponse> createEndEntityCertificate(
+            @Valid @RequestBody CreateEndEntityCertificateRequest request,
+            Authentication authentication) {
+        CertificateResponse cert = certificateService.createEndEntityCertificate(
+                request, authentication.getName());
+        return ResponseEntity.ok(cert);
+    }
+
 }

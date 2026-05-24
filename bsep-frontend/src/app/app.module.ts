@@ -15,6 +15,7 @@ import { PasswordManagerComponent } from './password-manager/password-manager.co
 @NgModule({
   declarations: [AppComponent, LoginComponent, RegisterComponent, DashboardComponent, AdminDashboardComponent, HomeComponent, CertFilterPipe, PasswordManagerComponent],
   imports: [BrowserModule, AppRoutingModule, HttpClientModule, ReactiveFormsModule, FormsModule],
+  providers: [],
   bootstrap: [AppComponent]
 })
 export class AppModule {}
