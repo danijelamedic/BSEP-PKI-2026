@@ -114,20 +114,26 @@ export class CertificateService {
   }
 
   getMyCertificates(): Observable<CertificateResponse[]> {
-  return this.http.get<CertificateResponse[]>(`${this.api}/my`, {
-    headers: this.buildAuthHeaders()
-  });
-}
+    return this.http.get<CertificateResponse[]>(`${this.api}/my`, {
+      headers: this.buildAuthHeaders()
+    });
+  }
 
-createIntermediateCertificate(data: CreateIntermediateCertificateRequest): Observable<CertificateResponse> {
-  return this.http.post<CertificateResponse>(`${this.api}/intermediate`, data, {
-    headers: this.buildAuthHeaders()
-  });
-}
+  createIntermediateCertificate(data: CreateIntermediateCertificateRequest): Observable<CertificateResponse> {
+    return this.http.post<CertificateResponse>(`${this.api}/intermediate`, data, {
+      headers: this.buildAuthHeaders()
+    });
+  }
 
-createEndEntityCertificate(data: CreateEndEntityCertificateRequest): Observable<CertificateResponse> {
-  return this.http.post<CertificateResponse>(`${this.api}/end-entity`, data, {
-    headers: this.buildAuthHeaders()
-  });
-}
+  createEndEntityCertificate(data: CreateEndEntityCertificateRequest): Observable<CertificateResponse> {
+    return this.http.post<CertificateResponse>(`${this.api}/end-entity`, data, {
+      headers: this.buildAuthHeaders()
+    });
+  }
+
+  getAvailableIssuers(): Observable<CertificateResponse[]> {
+    return this.http.get<CertificateResponse[]>(`${this.api}/issuers`, {
+      headers: this.buildAuthHeaders()
+    });
+  }
 }

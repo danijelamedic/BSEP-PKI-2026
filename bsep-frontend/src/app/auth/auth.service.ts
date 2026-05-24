@@ -6,7 +6,7 @@ import { Observable } from 'rxjs';
 export class AuthService {
   private api = 'http://localhost:8080/api/auth';
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient) { }
 
   register(data: any): Observable<any> {
     return this.http.post(`${this.api}/register`, data);
@@ -42,7 +42,7 @@ export class AuthService {
     }
   }
 
-  getUserRole(): 'ADMIN' | 'CA_USER' | 'END_USER' | null {
+  getUserRole(): 'ADMIN' | 'CA_USER' | 'END_USER' | 'USER' | null {
     const payload = this.getPayload();
     return payload?.role ?? null;
   }
@@ -68,6 +68,7 @@ export class AuthService {
   }
 
   isEndUser(): boolean {
-    return this.getUserRole() === 'END_USER';
+    const role = this.getUserRole();
+    return role === 'END_USER' || role === 'USER';
   }
 }
