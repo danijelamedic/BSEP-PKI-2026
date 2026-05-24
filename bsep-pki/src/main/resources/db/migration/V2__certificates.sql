@@ -16,7 +16,7 @@ CREATE TABLE certificates (
 CREATE TABLE keystore_passwords (
                                     id BIGSERIAL PRIMARY KEY,
                                     owner_id BIGINT NOT NULL REFERENCES users(id),
-                                    keystore_alias VARCHAR(255) NOT NULL UNIQUE,
+                                    keystore_alias VARCHAR(255),
                                     encrypted_password TEXT NOT NULL,
                                     created_at TIMESTAMP NOT NULL DEFAULT NOW()
 );
