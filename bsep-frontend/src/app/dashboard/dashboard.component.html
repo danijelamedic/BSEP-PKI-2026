@@ -119,15 +119,37 @@
             </div>
           </div>
           <div class="quick-actions">
-            <div class="action-card">
+            <div class="action-card" routerLink="/csr">
               <div class="action-icon teal">
-                <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                  <path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                </svg>
               </div>
+            
               <div class="action-body">
-                <div class="action-title">Pošalji CSR</div>
-                <div class="action-desc">Uploaduj Certificate Signing Request</div>
+            
+                <div class="action-title" *ngIf="userRole !== 'CA_USER'">
+                  Pošalji CSR
+                </div>
+            
+                <div class="action-title" *ngIf="userRole === 'CA_USER'">
+                  Pregled CSR zahteva
+                </div>
+            
+                <div class="action-desc" *ngIf="userRole !== 'CA_USER'">
+                  Uploaduj Certificate Signing Request
+                </div>
+            
+                <div class="action-desc" *ngIf="userRole === 'CA_USER'">
+                  Pregledaj i odobri CSR zahteve
+                </div>
+            
               </div>
-              <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 12L12 2M12 2H5M12 2v7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                <path d="M2 12L12 2M12 2H5M12 2v7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
+                  stroke-linejoin="round" />
+              </svg>
             </div>
             <div class="action-card" (click)="setSection('sertifikati')">
               <div class="action-icon pink">

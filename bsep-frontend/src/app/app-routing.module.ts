@@ -8,6 +8,8 @@ import { HomeComponent } from './home/home.component';
 import { PasswordManagerComponent } from './password-manager/password-manager.component';
 import { AuthGuard } from './auth/auth.guard';
 import { AdminGuard } from './auth/admin.guard';
+import { CsrComponent } from './csr/csr.component';
+
 
 const routes: Routes = [
   { path: '', component: HomeComponent },
@@ -26,6 +28,11 @@ const routes: Routes = [
   {
     path: 'password-manager',
     component: PasswordManagerComponent,
+    canActivate: [AuthGuard]
+  },
+  {
+    path: 'csr',
+    component: CsrComponent,
     canActivate: [AuthGuard]
   }
 ];

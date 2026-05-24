@@ -1,0 +1,95 @@
+<section class="csr-page">
+    <header class="csr-header">
+        <div>
+            <p class="eyebrow">PKCS#10 CSR</p>
+            <h1>Certificate Signing Request</h1>
+            <p>Uploadujte CSR zahtev i izaberite CA sertifikat koji će ga potpisati.</p>
+        </div>
+
+        <a class="back-button" routerLink="/dashboard">Nazad</a>
+    </header>
+
+    <main class="csr-content" [class.admin-view]="!authService.isEndUser()">
+        <section class="csr-card form-card" *ngIf="authService.isEndUser()">
+            <h2>Pošalji CSR</h2>
+
+            <label>CSR PEM sadržaj</label>
+            <textarea [(ngModel)]="csrPem" rows="12"
+                placeholder="-----BEGIN CERTIFICATE REQUEST-----&#10;...&#10;-----END CERTIFICATE REQUEST-----">
+      </textarea>
+
+            <label>Issuer CA sertifikat</label>
+            <select [(ngModel)]="issuerSerialNumber">
+                <option value="">Izaberite CA sertifikat</option>
+                <option *ngFor="let issuer of availableIssuers" [value]="issuer.id">
+                    {{ issuer.commonName }} | {{ issuer.certType }} | {{ issuer.organization }}
+                </option>
+            </select>
+
+            <label>Trajanje sertifikata u danima</label>
+            <input type="number" [(ngModel)]="validityDays" min="1" />
+
+            <button type="button" (click)="submitCsr()">
+                Pošalji CSR
+            </button>
+
+            <p class="success" *ngIf="successMessage">{{ successMessage }}</p>
+            <p class="error" *ngIf="errorMessage">{{ errorMessage }}</p>
+        </section>
+
+        <section class="csr-card list-card">
+            <h2 *ngIf="authService.isAdmin() || authService.isCAUser()">Svi CSR zahtevi</h2>
+            <h2 *ngIf="authService.isEndUser()">Moji CSR zahtevi</h2>
+
+            <div class="csr-request"
+                *ngFor="let csr of (authService.isAdmin() || authService.isCAUser() ? allCsrs : myCsrs)">
+
+                <div class="request-main">
+                    <div>
+                        <h3>{{ csr.commonName || 'Bez CN' }}</h3>
+                        <p>{{ csr.organization || 'Bez organizacije' }}</p>
+                        <small>{{ csr.email }}</small>
+                    </div>
+
+                    <span class="status" [class.pending]="csr.status === 'PENDING'"
+                        [class.approved]="csr.status === 'APPROVED'" [class.rejected]="csr.status === 'REJECTED'">
+                        {{ csr.status }}
+                    </span>
+                </div>
+
+                <div class="request-details">
+                    <p><strong>Issuer serial:</strong> {{ csr.issuerCertificateSerialNumber }}</p>
+                    <p><strong>Trajanje:</strong> {{ csr.validityDays }} dana</p>
+                    <p><strong>Kreiran:</strong> {{ csr.createdAt | date:'dd.MM.yyyy. HH:mm' }}</p>
+                    <p class="reject-reason" *ngIf="csr.status === 'REJECTED' && csr.rejectionReason">
+                        <strong>Razlog odbijanja:</strong> {{ csr.rejectionReason }}
+                    </p>
+                </div>
+
+                <div class="actions"
+                    *ngIf="(authService.isAdmin() || authService.isCAUser()) && csr.status === 'PENDING'">
+                    <button type="button" class="approve" (click)="approve(csr.id)">Approve</button>
+                    <button type="button" class="reject" (click)="startReject(csr.id)">Reject</button>
+                </div>
+
+                <div class="reject-form" *ngIf="rejectingCsrId === csr.id">
+                    <label>Rejection reason</label>
+                
+                    <textarea [(ngModel)]="rejectionReason" rows="3" placeholder="Unesite razlog odbijanja CSR zahteva">
+                  </textarea>
+                
+                    <div class="reject-form-actions">
+                        <button type="button" class="reject" (click)="confirmReject()" [disabled]="!rejectionReason.trim()">
+                            Confirm reject
+                        </button>
+                        <button type="button" class="cancel" (click)="cancelReject()">Cancel</button>
+                    </div>
+                </div>
+            </div>
+
+            <p class="empty" *ngIf="(authService.isAdmin() || authService.isCAUser() ? allCsrs : myCsrs).length === 0">
+                Nema CSR zahteva.
+            </p>
+        </section>
+    </main>
+</section>

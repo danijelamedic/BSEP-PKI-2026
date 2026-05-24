@@ -37,6 +37,18 @@ public class CertificateController {
         return ResponseEntity.ok(certificateService.getCertificatesForUser(authentication.getName()));
     }
 
+    @GetMapping("/issuers")
+    public ResponseEntity<List<CertificateResponse>> getAvailableIssuers() {
+        return ResponseEntity.ok(
+                certificateService.getAllCertificates()
+                        .stream()
+                        .filter(cert -> !cert.isRevoked())
+                        .filter(cert -> cert.getCertType().equals("ROOT")
+                                || cert.getCertType().equals("INTERMEDIATE"))
+                        .toList()
+        );
+    }
+
     @GetMapping("/{serialNumber}/download")
     public ResponseEntity<byte[]> downloadCertificate(@PathVariable String serialNumber) {
         byte[] certBytes = certificateService.downloadCertificate(serialNumber);
