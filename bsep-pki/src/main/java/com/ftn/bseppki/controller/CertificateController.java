@@ -50,8 +50,9 @@ public class CertificateController {
     }
 
     @GetMapping("/{serialNumber}/download")
-    public ResponseEntity<byte[]> downloadCertificate(@PathVariable String serialNumber) {
-        byte[] certBytes = certificateService.downloadCertificate(serialNumber);
+    public ResponseEntity<byte[]> downloadCertificate(@PathVariable String serialNumber,
+                                                      Authentication authentication) {
+        byte[] certBytes = certificateService.downloadCertificate(serialNumber, authentication.getName());
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION,
                         "attachment; filename=\"" + serialNumber + ".crt\"")
