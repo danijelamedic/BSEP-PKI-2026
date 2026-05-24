@@ -181,6 +181,125 @@
         </div>
 
       </div>
+
+      <!-- Intermediate i End-Entity forme -->
+      <div class="lower-grid" style="margin-top: 1.5rem;">
+
+        <article class="panel">
+          <div class="panel-header">
+            <div class="panel-title">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+              Novi Intermediate sertifikat
+            </div>
+          </div>
+          <form [formGroup]="intermediateForm" (ngSubmit)="createIntermediateCertificate()" class="cert-form">
+            <div class="form-group">
+              <label>Issuer (CA) <span class="req">*</span></label>
+              <select formControlName="issuerSerialNumber">
+                <option value="">-- Odaberi CA --</option>
+                <option *ngFor="let ca of caCertificates" [value]="ca.serialNumber">
+                  {{ ca.commonName }} ({{ certTypeLabel(ca.certType) }})
+                </option>
+              </select>
+              <span class="field-error" *ngIf="intermediateForm.get('issuerSerialNumber')?.invalid && intermediateForm.get('issuerSerialNumber')?.touched">
+                Obavezno polje
+              </span>
+            </div>
+            <div class="form-group">
+              <label>Common Name (CN) <span class="req">*</span></label>
+              <input formControlName="commonName" type="text" placeholder="Intermediate CA" />
+              <span class="field-error" *ngIf="intermediateForm.get('commonName')?.invalid && intermediateForm.get('commonName')?.touched">
+                Obavezno polje
+              </span>
+            </div>
+            <div class="form-group">
+              <label>Organizacija (O) <span class="req">*</span></label>
+              <input formControlName="organization" type="text" placeholder="FTN" />
+              <span class="field-error" *ngIf="intermediateForm.get('organization')?.invalid && intermediateForm.get('organization')?.touched">
+                Obavezno polje
+              </span>
+            </div>
+            <div class="form-group">
+              <label>Organizaciona jedinica (OU)</label>
+              <input formControlName="organizationalUnit" type="text" />
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Država (C) <span class="req">*</span></label>
+                <input formControlName="country" type="text" maxlength="2" placeholder="RS" />
+                <span class="field-error" *ngIf="intermediateForm.get('country')?.invalid && intermediateForm.get('country')?.touched">
+                  2 slova (npr. RS)
+                </span>
+              </div>
+              <div class="form-group">
+                <label>Godine važenja</label>
+                <input formControlName="validityYears" type="number" min="1" />
+              </div>
+            </div>
+            <button type="submit" class="submit-btn" [disabled]="isSubmittingIntermediate">
+              {{ isSubmittingIntermediate ? 'Kreiranje...' : 'Kreiraj Intermediate' }}
+            </button>
+          </form>
+        </article>
+
+        <article class="panel">
+          <div class="panel-header">
+            <div class="panel-title">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+              Novi End-Entity sertifikat
+            </div>
+          </div>
+          <form [formGroup]="endEntityForm" (ngSubmit)="createEndEntityCertificate()" class="cert-form">
+            <div class="form-group">
+              <label>Issuer (CA) <span class="req">*</span></label>
+              <select formControlName="issuerSerialNumber">
+                <option value="">-- Odaberi CA --</option>
+                <option *ngFor="let ca of caCertificates" [value]="ca.serialNumber">
+                  {{ ca.commonName }} ({{ certTypeLabel(ca.certType) }})
+                </option>
+              </select>
+              <span class="field-error" *ngIf="endEntityForm.get('issuerSerialNumber')?.invalid && endEntityForm.get('issuerSerialNumber')?.touched">
+                Obavezno polje
+              </span>
+            </div>
+            <div class="form-group">
+              <label>Common Name (CN) <span class="req">*</span></label>
+              <input formControlName="commonName" type="text" placeholder="server.ftn.rs" />
+              <span class="field-error" *ngIf="endEntityForm.get('commonName')?.invalid && endEntityForm.get('commonName')?.touched">
+                Obavezno polje
+              </span>
+            </div>
+            <div class="form-group">
+              <label>Organizacija (O) <span class="req">*</span></label>
+              <input formControlName="organization" type="text" placeholder="FTN" />
+              <span class="field-error" *ngIf="endEntityForm.get('organization')?.invalid && endEntityForm.get('organization')?.touched">
+                Obavezno polje
+              </span>
+            </div>
+            <div class="form-group">
+              <label>Organizaciona jedinica (OU)</label>
+              <input formControlName="organizationalUnit" type="text" />
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Država (C) <span class="req">*</span></label>
+                <input formControlName="country" type="text" maxlength="2" placeholder="RS" />
+                <span class="field-error" *ngIf="endEntityForm.get('country')?.invalid && endEntityForm.get('country')?.touched">
+                  2 slova (npr. RS)
+                </span>
+              </div>
+              <div class="form-group">
+                <label>Godine važenja</label>
+                <input formControlName="validityYears" type="number" min="1" />
+              </div>
+            </div>
+            <button type="submit" class="submit-btn" [disabled]="isSubmittingEndEntity">
+              {{ isSubmittingEndEntity ? 'Kreiranje...' : 'Kreiraj End-Entity' }}
+            </button>
+          </form>
+        </article>
+
+      </div>
     </div>
 
     <div class="content-area" *ngIf="activeSection === 'sertifikati'">
@@ -228,12 +347,16 @@
                 </span>
               </td>
               <td class="actions-cell">
-<button class="action-btn"
-        title="Preuzmi"
-        [disabled]="c.revoked"
-        (click)="downloadCertificate(c.serialNumber, c.commonName)">                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 2v7M4 6l3 3 3-3M2 11h10" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <button class="action-btn"
+                        title="Preuzmi"
+                        [disabled]="c.revoked"
+                        (click)="downloadCertificate(c.serialNumber, c.commonName)">
+                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 2v7M4 6l3 3 3-3M2 11h10" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </button>
-                <button class="action-btn danger" title="Povuci" [disabled]="c.revoked">
+                <button class="action-btn danger"
+                        title="Povuci"
+                        [disabled]="c.revoked"
+                        (click)="revokeCertificate(c.serialNumber)">
                   <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="5.5" stroke="currentColor" stroke-width="1.3"/><path d="M4.5 4.5l5 5M9.5 4.5l-5 5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
                 </button>
               </td>

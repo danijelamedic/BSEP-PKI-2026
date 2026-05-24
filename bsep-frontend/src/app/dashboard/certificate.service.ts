@@ -40,6 +40,32 @@ export type RevocationReason =
   | 'PRIVILEGE_WITHDRAWN'
   | 'UNSPECIFIED';
 
+
+
+export interface CreateIntermediateCertificateRequest {
+  commonName: string;
+  organization: string;
+  organizationalUnit: string;
+  country: string;
+  validityYears: number;
+  issuerSerialNumber: string;
+  keyUsages: string[];
+  subjectKeyIdentifier: boolean;
+  authorityKeyIdentifier: boolean;
+}
+
+export interface CreateEndEntityCertificateRequest {
+  commonName: string;
+  organization: string;
+  organizationalUnit: string;
+  country: string;
+  validityYears: number;
+  issuerSerialNumber: string;
+  keyUsages: string[];
+  subjectKeyIdentifier: boolean;
+  authorityKeyIdentifier: boolean;
+}
+
 @Injectable({ providedIn: 'root' })
 export class CertificateService {
   private api = 'http://localhost:8080/api/certificates';
@@ -86,6 +112,18 @@ export class CertificateService {
 
   getMyCertificates(): Observable<CertificateResponse[]> {
   return this.http.get<CertificateResponse[]>(`${this.api}/my`, {
+    headers: this.buildAuthHeaders()
+  });
+}
+
+createIntermediateCertificate(data: CreateIntermediateCertificateRequest): Observable<CertificateResponse> {
+  return this.http.post<CertificateResponse>(`${this.api}/intermediate`, data, {
+    headers: this.buildAuthHeaders()
+  });
+}
+
+createEndEntityCertificate(data: CreateEndEntityCertificateRequest): Observable<CertificateResponse> {
+  return this.http.post<CertificateResponse>(`${this.api}/end-entity`, data, {
     headers: this.buildAuthHeaders()
   });
 }

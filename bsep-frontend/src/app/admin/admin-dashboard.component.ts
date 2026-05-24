@@ -15,15 +15,22 @@ export class AdminDashboardComponent implements OnInit {
 
   isLoadingCertificates = false;
   isSubmitting = false;
+  isSubmittingIntermediate = false;
+  isSubmittingEndEntity = false;
   error = '';
   success = '';
   certificates: CertificateResponse[] = [];
   form: FormGroup;
+  intermediateForm: FormGroup;
+  endEntityForm: FormGroup;
 
   get totalCerts(): number { return this.certificates.length; }
   get activeCerts(): number { return this.certificates.filter(c => !c.revoked).length; }
   get revokedCerts(): number { return this.certificates.filter(c => c.revoked).length; }
   get rootCerts(): number { return this.certificates.filter(c => c.certType === 'ROOT').length; }
+  get caCertificates(): CertificateResponse[] {
+    return this.certificates.filter(c => !c.revoked && (c.certType === 'ROOT' || c.certType === 'INTERMEDIATE'));
+  }
 
   constructor(
     private authService: AuthService,
@@ -37,6 +44,30 @@ export class AdminDashboardComponent implements OnInit {
       organizationalUnit: [''],
       country: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(2)]],
       validityYears: [5, [Validators.required, Validators.min(1)]]
+    });
+
+    this.intermediateForm = this.fb.group({
+      commonName: ['', Validators.required],
+      organization: ['', Validators.required],
+      organizationalUnit: [''],
+      country: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(2)]],
+      validityYears: [3, [Validators.required, Validators.min(1)]],
+      issuerSerialNumber: ['', Validators.required],
+      keyUsages: [['KEY_CERT_SIGN', 'CRL_SIGN']],
+      subjectKeyIdentifier: [true],
+      authorityKeyIdentifier: [true]
+    });
+
+    this.endEntityForm = this.fb.group({
+      commonName: ['', Validators.required],
+      organization: ['', Validators.required],
+      organizationalUnit: [''],
+      country: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(2)]],
+      validityYears: [1, [Validators.required, Validators.min(1)]],
+      issuerSerialNumber: ['', Validators.required],
+      keyUsages: [[]],
+      subjectKeyIdentifier: [false],
+      authorityKeyIdentifier: [true]
     });
   }
 
@@ -84,6 +115,79 @@ export class AdminDashboardComponent implements OnInit {
       error: (err) => {
         this.error = err?.error?.error || err?.error?.message || 'Došlo je do greške pri kreiranju root sertifikata.';
         this.isSubmitting = false;
+      }
+    });
+  }
+
+  createIntermediateCertificate(): void {
+    if (this.intermediateForm.invalid || this.isSubmittingIntermediate) {
+      this.intermediateForm.markAllAsTouched();
+      return;
+    }
+    this.isSubmittingIntermediate = true;
+    this.error = '';
+    this.success = '';
+
+    this.certificateService.createIntermediateCertificate(this.intermediateForm.value).subscribe({
+      next: (cert) => {
+        this.success = `Intermediate sertifikat "${cert.commonName}" je uspešno kreiran.`;
+        this.intermediateForm.reset({
+          validityYears: 3,
+          keyUsages: ['KEY_CERT_SIGN', 'CRL_SIGN'],
+          subjectKeyIdentifier: true,
+          authorityKeyIdentifier: true
+        });
+        this.loadCertificates();
+        this.isSubmittingIntermediate = false;
+      },
+      error: (err) => {
+        this.error = err?.error?.error || 'Greška pri kreiranju intermediate sertifikata.';
+        this.isSubmittingIntermediate = false;
+      }
+    });
+  }
+
+  createEndEntityCertificate(): void {
+    if (this.endEntityForm.invalid || this.isSubmittingEndEntity) {
+      this.endEntityForm.markAllAsTouched();
+      return;
+    }
+    this.isSubmittingEndEntity = true;
+    this.error = '';
+    this.success = '';
+
+    this.certificateService.createEndEntityCertificate(this.endEntityForm.value).subscribe({
+      next: (cert) => {
+        this.success = `End-entity sertifikat "${cert.commonName}" je uspešno kreiran.`;
+        this.endEntityForm.reset({
+          validityYears: 1,
+          keyUsages: [],
+          subjectKeyIdentifier: false,
+          authorityKeyIdentifier: true
+        });
+        this.loadCertificates();
+        this.isSubmittingEndEntity = false;
+      },
+      error: (err) => {
+        this.error = err?.error?.error || 'Greška pri kreiranju end-entity sertifikata.';
+        this.isSubmittingEndEntity = false;
+      }
+    });
+  }
+
+  revokeCertificate(serialNumber: string): void {
+    const reason = prompt(
+      'Razlog povlačenja:\nKEY_COMPROMISE\nCA_COMPROMISE\nAFFILIATION_CHANGED\nSUPERSEDED\nCESSATION_OF_OPERATION\nUNSPECIFIED'
+    );
+    if (!reason) return;
+
+    this.certificateService.revokeCertificate({ serialNumber, reason: reason as any }).subscribe({
+      next: () => {
+        this.success = 'Sertifikat je povučen.';
+        this.loadCertificates();
+      },
+      error: (err) => {
+        this.error = err?.error?.error || 'Greška pri povlačenju sertifikata.';
       }
     });
   }
