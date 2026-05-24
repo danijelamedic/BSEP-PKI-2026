@@ -36,6 +36,9 @@ import java.security.SecureRandom;
 import java.security.cert.X509Certificate;
 import java.time.ZoneId;
 import java.util.Date;
+import org.bouncycastle.operator.jcajce.JcaContentVerifierProviderBuilder;
+import org.bouncycastle.asn1.pkcs.PKCSObjectIdentifiers;
+import org.bouncycastle.asn1.x509.Extensions;
 
 
 @Service
@@ -55,6 +58,10 @@ public class CertificateSigningRequestService {
         Certificate issuerCertificate = certificateRepository.findById(request.getIssuerCertificateId())
                 .orElseThrow(() -> new RuntimeException("Issuer sertifikat nije pronađen"));
 
+        if (request.getValidityDays() == null || request.getValidityDays() <= 0) {
+            throw new RuntimeException("Validity days mora biti veci od 0");
+        }
+
         if (issuerCertificate.isRevoked()) {
             throw new RuntimeException("Nije moguće izabrati povučen sertifikat kao issuer");
         }
@@ -66,6 +73,7 @@ public class CertificateSigningRequestService {
         csr.setValidityDays(request.getValidityDays());
 
         PKCS10CertificationRequest parsedCsr = parseCsr(request.getCsrPem());
+        validateCsrSignature(parsedCsr);
         X500Name subject = parsedCsr.getSubject();
 
         csr.setCommonName(getX500Value(subject, BCStyle.CN));
@@ -182,7 +190,16 @@ public class CertificateSigningRequestService {
                 throw new RuntimeException("Issuer certificate is revoked");
             }
 
+            if (issuer.getValidTo().isBefore(LocalDateTime.now())) {
+                throw new RuntimeException("Issuer certificate is expired");
+            }
+            if (!issuer.getCertType().equals("ROOT") &&
+                    !issuer.getCertType().equals("INTERMEDIATE")) {
+                throw new RuntimeException("Selected issuer is not a CA certificate");
+            }
+
             PKCS10CertificationRequest parsedCsr = parseCsr(csr.getCsrPem());
+            validateCsrSignature(parsedCsr);
 
             CertificateService.IssuerKeyMaterial issuerKeyMaterial =
                     certificateService.loadIssuerKeyMaterial(issuer);
@@ -200,9 +217,11 @@ public class CertificateSigningRequestService {
 
             Date issuerNotAfter = issuerX509.getNotAfter();
 
-            Date notAfter = requestedNotAfter.before(issuerNotAfter)
-                    ? requestedNotAfter
-                    : issuerNotAfter;
+            if (requestedNotAfter.after(issuerNotAfter)) {
+                throw new RuntimeException("Requested certificate validity exceeds issuer certificate validity");
+            }
+
+            Date notAfter = requestedNotAfter;
 
             BigInteger serialNumber = new BigInteger(160, new SecureRandom());
 
@@ -230,6 +249,20 @@ public class CertificateSigningRequestService {
                     true,
                     new KeyUsage(KeyUsage.digitalSignature | KeyUsage.keyEncipherment)
             );
+
+            Extensions requestedExtensions = parsedCsr.getRequestedExtensions();
+
+            if (requestedExtensions != null) {
+                Extension sanExtension = requestedExtensions.getExtension(Extension.subjectAlternativeName);
+
+                if (sanExtension != null) {
+                    certBuilder.addExtension(
+                            Extension.subjectAlternativeName,
+                            sanExtension.isCritical(),
+                            sanExtension.getParsedValue()
+                    );
+                }
+            }
 
             ContentSigner signer = new JcaContentSignerBuilder("SHA256WithRSA")
                     .setProvider("BC")
@@ -278,6 +311,22 @@ public class CertificateSigningRequestService {
 
         if (user.getRole() != User.Role.ADMIN && user.getRole() != User.Role.CA_USER) {
             throw new RuntimeException("Samo ADMIN ili CA korisnik može da obrađuje CSR zahteve");
+        }
+    }
+
+    private void validateCsrSignature(PKCS10CertificationRequest csr) {
+        try {
+            boolean valid = csr.isSignatureValid(
+                    new JcaContentVerifierProviderBuilder()
+                            .setProvider("BC")
+                            .build(csr.getSubjectPublicKeyInfo())
+            );
+
+            if (!valid) {
+                throw new RuntimeException("CSR potpis nije validan");
+            }
+        } catch (Exception e) {
+            throw new RuntimeException("Greška pri validaciji CSR potpisa", e);
         }
     }
 }
