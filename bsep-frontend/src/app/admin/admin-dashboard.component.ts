@@ -20,6 +20,7 @@ export class AdminDashboardComponent implements OnInit {
   error = '';
   success = '';
   certificates: CertificateResponse[] = [];
+  selectedCertificate: CertificateResponse | null = null;
   form: FormGroup;
   intermediateForm: FormGroup;
   endEntityForm: FormGroup;
@@ -235,6 +236,7 @@ export class AdminDashboardComponent implements OnInit {
         this.certificates = [...certificates].sort(
           (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
         );
+        this.syncSelectedCertificate();
         this.isLoadingCertificates = false;
       },
       error: () => {
@@ -259,6 +261,45 @@ export class AdminDashboardComponent implements OnInit {
       month: '2-digit',
       year: 'numeric'
     });
+  }
+
+  formatDateTime(dateStr: string): string {
+    return new Date(dateStr).toLocaleString('sr-RS', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  }
+
+  getIssuerName(issuerSerialNumber: string): string {
+    const issuer = this.certificates.find(
+      certificate => certificate.serialNumber === issuerSerialNumber
+    );
+    return issuer?.commonName ?? issuerSerialNumber;
+  }
+
+  selectCertificate(certificate: CertificateResponse): void {
+    this.selectedCertificate = certificate;
+  }
+
+  private syncSelectedCertificate(): void {
+    if (this.certificates.length === 0) {
+      this.selectedCertificate = null;
+      return;
+    }
+
+    if (!this.selectedCertificate) {
+      this.selectedCertificate = this.certificates[0];
+      return;
+    }
+
+    const updatedSelection = this.certificates.find(
+      certificate => certificate.serialNumber === this.selectedCertificate?.serialNumber
+    );
+
+    this.selectedCertificate = updatedSelection ?? this.certificates[0];
   }
 
   onKeyUsageChange(keyUsage: string, event: Event): void {

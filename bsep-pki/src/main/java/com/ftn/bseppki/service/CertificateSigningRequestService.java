@@ -285,7 +285,7 @@ public class CertificateSigningRequestService {
             savedCertificate.setCommonName(csr.getCommonName());
             savedCertificate.setOrganization(csr.getOrganization());
             savedCertificate.setIssuerSerialNumber(issuer.getSerialNumber());
-            savedCertificate.setCertType("EE");
+            savedCertificate.setCertType("END_ENTITY");
             savedCertificate.setValidFrom(LocalDateTime.ofInstant(notBefore.toInstant(), ZoneId.systemDefault()));
             savedCertificate.setValidTo(LocalDateTime.ofInstant(notAfter.toInstant(), ZoneId.systemDefault()));
             savedCertificate.setOwner(csr.getRequestedBy());

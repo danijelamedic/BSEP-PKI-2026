@@ -17,6 +17,8 @@ export class DashboardComponent implements OnInit {
   userOrg = '';
 
   certificates: CertificateResponse[] = [];
+  issuerCertificates: CertificateResponse[] = [];
+  selectedCertificate: CertificateResponse | null = null;
   loadingCerts = false;
   certError = '';
 
@@ -70,6 +72,7 @@ export class DashboardComponent implements OnInit {
     this.userOrg = this.authService.getOrganization();
 
     this.loadCertificates();
+    this.loadIssuerCertificates();
   }
 
   loadCertificates(): void {
@@ -77,12 +80,26 @@ export class DashboardComponent implements OnInit {
     this.certError = '';
     this.certService.getMyCertificates().subscribe({
       next: (certs: CertificateResponse[]) => {
-        this.certificates = certs;
+        this.certificates = [...certs].sort(
+          (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+        );
+        this.syncSelectedCertificate();
         this.loadingCerts = false;
       },
       error: () => {
         this.certError = 'Greška pri učitavanju sertifikata.';
         this.loadingCerts = false;
+      }
+    });
+  }
+
+  loadIssuerCertificates(): void {
+    this.certService.getAvailableIssuers().subscribe({
+      next: (certificates: CertificateResponse[]) => {
+        this.issuerCertificates = certificates;
+      },
+      error: () => {
+        this.issuerCertificates = [];
       }
     });
   }
@@ -119,6 +136,7 @@ export class DashboardComponent implements OnInit {
         this.creatingRoot = false;
         this.createRootSuccess = true;
         this.certificates = [cert, ...this.certificates];
+        this.syncSelectedCertificate();
         setTimeout(() => this.closeCreateRootModal(), 1800);
       },
       error: (err: any) => {
@@ -143,6 +161,8 @@ export class DashboardComponent implements OnInit {
       }
     });
   }
+
+  revokeCertificate(): void {}
 
   logout(): void {
     this.authService.logout();
@@ -172,7 +192,48 @@ export class DashboardComponent implements OnInit {
 
   formatDate(dateStr: string): string {
     return new Date(dateStr).toLocaleDateString('sr-RS', {
-      day: '2-digit', month: '2-digit', year: 'numeric'
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric'
     });
+  }
+
+  formatDateTime(dateStr: string): string {
+    return new Date(dateStr).toLocaleString('sr-RS', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  }
+
+  getIssuerName(issuerSerialNumber: string): string {
+    const issuer = [...this.certificates, ...this.issuerCertificates].find(
+      certificate => certificate.serialNumber === issuerSerialNumber
+    );
+    return issuer?.commonName ?? issuerSerialNumber;
+  }
+
+  selectCertificate(certificate: CertificateResponse): void {
+    this.selectedCertificate = certificate;
+  }
+
+  private syncSelectedCertificate(): void {
+    if (this.certificates.length === 0) {
+      this.selectedCertificate = null;
+      return;
+    }
+
+    if (!this.selectedCertificate) {
+      this.selectedCertificate = this.certificates[0];
+      return;
+    }
+
+    const updatedSelection = this.certificates.find(
+      certificate => certificate.serialNumber === this.selectedCertificate?.serialNumber
+    );
+
+    this.selectedCertificate = updatedSelection ?? this.certificates[0];
   }
 }
