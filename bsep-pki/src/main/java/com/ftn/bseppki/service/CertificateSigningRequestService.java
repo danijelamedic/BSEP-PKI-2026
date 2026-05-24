@@ -17,11 +17,26 @@ import org.bouncycastle.asn1.x500.RDN;
 import org.bouncycastle.asn1.x500.style.BCStyle;
 import org.bouncycastle.openssl.PEMParser;
 import org.bouncycastle.pkcs.PKCS10CertificationRequest;
+import org.bouncycastle.asn1.x509.BasicConstraints;
+import org.bouncycastle.asn1.x509.Extension;
+import org.bouncycastle.asn1.x509.KeyUsage;
+import org.bouncycastle.cert.jcajce.JcaX509v3CertificateBuilder;
+import org.bouncycastle.cert.jcajce.JcaX509CertificateConverter;
+import org.bouncycastle.operator.ContentSigner;
+import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder;
+import org.bouncycastle.openssl.jcajce.JcaPEMKeyConverter;
 
 import java.io.StringReader;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.math.BigInteger;
+import java.security.PublicKey;
+import java.security.SecureRandom;
+import java.security.cert.X509Certificate;
+import java.time.ZoneId;
+import java.util.Date;
+
 
 @Service
 @RequiredArgsConstructor
@@ -30,6 +45,7 @@ public class CertificateSigningRequestService {
     private final CertificateSigningRequestRepository csrRepository;
     private final UserRepository userRepository;
     private final CertificateRepository certificateRepository;
+    private final CertificateService certificateService;
 
     @Transactional
     public CsrResponseDTO createCsrRequest(CreateCsrRequestDTO request, String userEmail) {
@@ -117,7 +133,9 @@ public class CertificateSigningRequestService {
     }
 
     @Transactional(readOnly = true)
-    public List<CsrResponseDTO> getAllCsrRequests() {
+    public List<CsrResponseDTO> getAllCsrRequests(String email) {
+        validateCaOrAdmin(email);
+
         return csrRepository.findAll()
                 .stream()
                 .map(this::toResponse)
@@ -125,7 +143,8 @@ public class CertificateSigningRequestService {
     }
 
     @Transactional
-    public CsrResponseDTO reject(Long csrId, String reason) {
+    public CsrResponseDTO reject(Long csrId, String reason, String email) {
+        validateCaOrAdmin(email);
 
         CertificateSigningRequest csr = csrRepository.findById(csrId)
                 .orElseThrow(() -> new RuntimeException("CSR not found"));
@@ -141,5 +160,122 @@ public class CertificateSigningRequestService {
         csrRepository.save(csr);
 
         return toResponse(csr);
+    }
+
+    @Transactional
+    public CsrResponseDTO approve(Long csrId, String email) {
+        validateCaOrAdmin(email);
+
+        try {
+            CertificateSigningRequest csr = csrRepository.findById(csrId)
+                    .orElseThrow(() -> new RuntimeException("CSR not found"));
+
+            if (csr.getStatus() != CsrStatus.PENDING) {
+                throw new RuntimeException("CSR already processed");
+            }
+
+            Certificate issuer = csr.getIssuerCertificate();
+
+            if (issuer.isRevoked()) {
+                throw new RuntimeException("Issuer certificate is revoked");
+            }
+
+            PKCS10CertificationRequest parsedCsr = parseCsr(csr.getCsrPem());
+
+            CertificateService.IssuerKeyMaterial issuerKeyMaterial =
+                    certificateService.loadIssuerKeyMaterial(issuer);
+
+            X509Certificate issuerX509 = issuerKeyMaterial.certificate();
+
+            Date notBefore = new Date();
+
+            Date requestedNotAfter = Date.from(
+                    LocalDateTime.now()
+                            .plusYears(1)
+                            .atZone(ZoneId.systemDefault())
+                            .toInstant()
+            );
+
+            Date issuerNotAfter = issuerX509.getNotAfter();
+
+            Date notAfter = requestedNotAfter.before(issuerNotAfter)
+                    ? requestedNotAfter
+                    : issuerNotAfter;
+
+            BigInteger serialNumber = new BigInteger(160, new SecureRandom());
+
+            PublicKey subjectPublicKey = new JcaPEMKeyConverter()
+                    .setProvider("BC")
+                    .getPublicKey(parsedCsr.getSubjectPublicKeyInfo());
+
+            JcaX509v3CertificateBuilder certBuilder = new JcaX509v3CertificateBuilder(
+                    issuerX509,
+                    serialNumber,
+                    notBefore,
+                    notAfter,
+                    parsedCsr.getSubject(),
+                    subjectPublicKey
+            );
+
+            certBuilder.addExtension(
+                    Extension.basicConstraints,
+                    true,
+                    new BasicConstraints(false)
+            );
+
+            certBuilder.addExtension(
+                    Extension.keyUsage,
+                    true,
+                    new KeyUsage(KeyUsage.digitalSignature | KeyUsage.keyEncipherment)
+            );
+
+            ContentSigner signer = new JcaContentSignerBuilder("SHA256WithRSA")
+                    .setProvider("BC")
+                    .build(issuerKeyMaterial.privateKey());
+
+            X509Certificate issuedCertificate = new JcaX509CertificateConverter()
+                    .setProvider("BC")
+                    .getCertificate(certBuilder.build(signer));
+
+            issuedCertificate.checkValidity();
+            issuedCertificate.verify(issuerX509.getPublicKey());
+
+            String alias = certificateService.saveTrustedCertificateToKeystore(
+                    issuedCertificate,
+                    csr.getRequestedBy()
+            );
+
+            Certificate savedCertificate = new Certificate();
+            savedCertificate.setSerialNumber(serialNumber.toString(16));
+            savedCertificate.setCommonName(csr.getCommonName());
+            savedCertificate.setOrganization(csr.getOrganization());
+            savedCertificate.setIssuerSerialNumber(issuer.getSerialNumber());
+            savedCertificate.setCertType("EE");
+            savedCertificate.setValidFrom(LocalDateTime.ofInstant(notBefore.toInstant(), ZoneId.systemDefault()));
+            savedCertificate.setValidTo(LocalDateTime.ofInstant(notAfter.toInstant(), ZoneId.systemDefault()));
+            savedCertificate.setOwner(csr.getRequestedBy());
+            savedCertificate.setKeystoreAlias(alias);
+
+            certificateRepository.save(savedCertificate);
+
+            csr.setStatus(CsrStatus.APPROVED);
+            csr.setProcessedAt(LocalDateTime.now());
+
+            csrRepository.save(csr);
+
+            return toResponse(csr);
+
+        } catch (Exception e) {
+            throw new RuntimeException("Greška pri odobravanju CSR zahteva", e);
+        }
+    }
+
+    private void validateCaOrAdmin(String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("Korisnik nije pronađen"));
+
+        if (user.getRole() != User.Role.ADMIN && user.getRole() != User.Role.CA_USER) {
+            throw new RuntimeException("Samo ADMIN ili CA korisnik može da obrađuje CSR zahteve");
+        }
     }
 }

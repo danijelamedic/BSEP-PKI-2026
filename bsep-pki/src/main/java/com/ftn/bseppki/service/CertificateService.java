@@ -378,4 +378,69 @@ public class CertificateService {
                 .map(this::toCertificateResponse)
                 .toList();
     }
+
+    public IssuerKeyMaterial loadIssuerKeyMaterial(Certificate certificate) {
+        try {
+            String alias = certificate.getKeystoreAlias();
+            String keystoreFile = keystorePath + alias + ".p12";
+
+            KeystorePassword kp = keystorePasswordRepository.findByKeystoreAlias(alias)
+                    .orElseThrow(() -> new RuntimeException("Lozinka za keystore nije pronađena"));
+
+            String password = decryptPassword(kp.getEncryptedPassword());
+
+            KeyStore ks = KeyStore.getInstance("PKCS12", "BC");
+            try (java.io.FileInputStream fis = new java.io.FileInputStream(keystoreFile)) {
+                ks.load(fis, password.toCharArray());
+            }
+
+            PrivateKey privateKey = (PrivateKey) ks.getKey(alias, password.toCharArray());
+            X509Certificate x509Certificate = (X509Certificate) ks.getCertificate(alias);
+
+            return new IssuerKeyMaterial(privateKey, x509Certificate);
+
+        } catch (Exception e) {
+            throw new RuntimeException("Greška pri učitavanju issuer ključa iz keystore-a", e);
+        }
+    }
+
+    public record IssuerKeyMaterial(
+            PrivateKey privateKey,
+            X509Certificate certificate
+    ) {
+    }
+
+    public String saveTrustedCertificateToKeystore(X509Certificate cert, User owner) {
+        try {
+            String alias = "ee-" + UUID.randomUUID().toString().substring(0, 8);
+            String password = generateRandomPassword();
+            String encryptedPassword = encryptPassword(password);
+
+            java.io.File dir = new java.io.File(keystorePath);
+            if (!dir.exists()) {
+                dir.mkdirs();
+            }
+
+            String keystoreFile = keystorePath + alias + ".p12";
+
+            KeyStore ks = KeyStore.getInstance("PKCS12", "BC");
+            ks.load(null, password.toCharArray());
+            ks.setCertificateEntry(alias, cert);
+
+            try (FileOutputStream fos = new FileOutputStream(keystoreFile)) {
+                ks.store(fos, password.toCharArray());
+            }
+
+            KeystorePassword keystorePassword = new KeystorePassword();
+            keystorePassword.setOwner(owner);
+            keystorePassword.setKeystoreAlias(alias);
+            keystorePassword.setEncryptedPassword(encryptedPassword);
+            keystorePasswordRepository.save(keystorePassword);
+
+            return alias;
+
+        } catch (Exception e) {
+            throw new RuntimeException("Greška pri čuvanju EE sertifikata u keystore", e);
+        }
+    }
 }

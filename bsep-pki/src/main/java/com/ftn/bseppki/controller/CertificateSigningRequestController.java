@@ -37,17 +37,30 @@ public class CertificateSigningRequestController {
     }
 
     @GetMapping
-    public ResponseEntity<List<CsrResponseDTO>> getAllCsrRequests() {
-        return ResponseEntity.ok(csrService.getAllCsrRequests());
+    public ResponseEntity<List<CsrResponseDTO>> getAllCsrRequests(Authentication authentication) {
+        return ResponseEntity.ok(
+                csrService.getAllCsrRequests(authentication.getName())
+        );
     }
 
     @PostMapping("/{id}/reject")
     public ResponseEntity<CsrResponseDTO> reject(
             @PathVariable Long id,
-            @Valid @RequestBody RejectCsrRequestDTO request
+            @Valid @RequestBody RejectCsrRequestDTO request,
+            Authentication authentication
     ) {
         return ResponseEntity.ok(
-                csrService.reject(id, request.getReason())
+                csrService.reject(id, request.getReason(), authentication.getName())
+        );
+    }
+
+    @PostMapping("/{id}/approve")
+    public ResponseEntity<CsrResponseDTO> approve(
+            @PathVariable Long id,
+            Authentication authentication
+    ) {
+        return ResponseEntity.ok(
+                csrService.approve(id, authentication.getName())
         );
     }
 }
