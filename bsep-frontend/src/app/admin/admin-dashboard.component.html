@@ -582,41 +582,45 @@
               </div>
             </div>
 
-            <div class="details-grid">
-              <div class="detail-item">
-                <span>Tip</span>
-                <strong>{{ certTypeLabel(selected.certType) }}</strong>
-              </div>
-              <div class="detail-item">
-                <span>Status</span>
-                <strong>{{ selected.revoked ? 'Povučen' : 'Aktivan' }}</strong>
-              </div>
-              <div class="detail-item">
-                <span>Subject</span>
-                <strong>{{ selected.commonName }} / {{ selected.organization }}</strong>
-              </div>
-              <div class="detail-item">
-                <span>Issuer</span>
-                <strong>{{ getIssuerName(selected.issuerSerialNumber) }}</strong>
-              </div>
-              <div class="detail-item">
-                <span>Serijski broj</span>
-                <strong class="mono">{{ selected.serialNumber }}</strong>
-              </div>
-              <div class="detail-item">
-                <span>Period važenja</span>
-                <strong>{{ formatDate(selected.validFrom) }} - {{ formatDate(selected.validTo) }}</strong>
-              </div>
-              <div class="detail-item">
-                <span>Keystore alias</span>
-                <strong class="mono">{{ selected.keystoreAlias }}</strong>
-              </div>
-              <div class="detail-item">
-                <span>Datum kreiranja</span>
-                <strong>{{ formatDateTime(selected.createdAt) }}</strong>
-              </div>
-            </div>
-          </div>
+<div class="details-grid">
+  <div class="detail-col">
+    <div class="detail-item">
+      <span>Tip</span>
+      <strong>{{ certTypeLabel(selected.certType) }}</strong>
+    </div>
+    <div class="detail-item">
+      <span>Subject</span>
+      <strong>{{ selected.commonName }} / {{ selected.organization }}</strong>
+    </div>
+    <div class="detail-item">
+      <span>Serijski broj</span>
+      <strong class="mono">{{ selected.serialNumber }}</strong>
+    </div>
+    <div class="detail-item">
+      <span>Keystore alias</span>
+      <strong class="mono">{{ selected.keystoreAlias }}</strong>
+    </div>
+  </div>
+  <div class="detail-col">
+    <div class="detail-item">
+      <span>Status</span>
+      <strong>{{ selected.revoked ? 'Povučen' : 'Aktivan' }}</strong>
+    </div>
+    <div class="detail-item">
+      <span>Issuer</span>
+      <strong>{{ getIssuerName(selected.issuerSerialNumber) }}</strong>
+    </div>
+    <div class="detail-item">
+      <span>Period važenja</span>
+      <strong>{{ formatDate(selected.validFrom) }} - {{ formatDate(selected.validTo) }}</strong>
+    </div>
+    <div class="detail-item">
+      <span>Datum kreiranja</span>
+      <strong>{{ formatDateTime(selected.createdAt) }}</strong>
+    </div>
+  </div>
+   </div>
+</div>
         </div>
         <div *ngIf="!isLoadingCertificates && certificates.length === 0" class="empty-state">
           Nema sertifikata. Kreirajte prvi root CA sertifikat.
@@ -624,7 +628,6 @@
       </div>
     </div>
 
-<!-- ZAMENI postojeći blok activeSection === 'korisnici' u admin-dashboard.component.html -->
 
 <div class="content-area" *ngIf="activeSection === 'korisnici'">
   <div class="page-hero">
