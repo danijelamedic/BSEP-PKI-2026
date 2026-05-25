@@ -11,11 +11,17 @@ import { DashboardComponent } from './dashboard/dashboard.component';
 import { HomeComponent } from './home/home.component';
 import { CertFilterPipe } from './dashboard/cert-filter.pipe';
 import { PasswordManagerComponent } from './password-manager/password-manager.component';
+import { HTTP_INTERCEPTORS } from '@angular/common/http';
+import { JwtInterceptor } from './auth/jwt.interceptor';
+import { ChangePasswordComponent } from './change-password/change-password.component';
+
 
 @NgModule({
-  declarations: [AppComponent, LoginComponent, RegisterComponent, DashboardComponent, AdminDashboardComponent, HomeComponent, CertFilterPipe, PasswordManagerComponent],
+  declarations: [AppComponent, LoginComponent, RegisterComponent, DashboardComponent, AdminDashboardComponent, HomeComponent, CertFilterPipe, PasswordManagerComponent, ChangePasswordComponent],
   imports: [BrowserModule, AppRoutingModule, HttpClientModule, ReactiveFormsModule, FormsModule],
-  providers: [],
+  providers: [
+    { provide: HTTP_INTERCEPTORS, useClass: JwtInterceptor, multi: true }
+  ],
   bootstrap: [AppComponent]
 })
 export class AppModule {}

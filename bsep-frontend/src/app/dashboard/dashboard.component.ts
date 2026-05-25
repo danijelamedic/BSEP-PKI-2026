@@ -121,8 +121,8 @@ export class DashboardComponent implements OnInit {
         this.certificates = [cert, ...this.certificates];
         setTimeout(() => this.closeCreateRootModal(), 1800);
       },
-      error: (err: any) => {
-        this.creatingRoot = false;
+error: (err: any) => {
+          this.creatingRoot = false;
         this.createRootError = err?.error?.message ?? 'Greška pri kreiranju sertifikata.';
       }
     });

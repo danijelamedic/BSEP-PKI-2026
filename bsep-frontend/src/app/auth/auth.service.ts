@@ -70,4 +70,13 @@ export class AuthService {
   isEndUser(): boolean {
     return this.getUserRole() === 'END_USER';
   }
+
+  changePassword(newPassword: string): Observable<any> {
+  return this.http.post(`${this.api}/change-password`, { newPassword });
+}
+
+mustChangePassword(): boolean {
+  const payload = this.getPayload();
+  return payload?.mustChangePassword === true;
+}
 }

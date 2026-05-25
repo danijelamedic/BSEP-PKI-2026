@@ -3,6 +3,7 @@ import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../auth/auth.service';
 import { CertificateResponse, CertificateService } from '../dashboard/certificate.service';
+import { AdminService } from '../admin.service';
 
 @Component({
   selector: 'app-admin-dashboard',
@@ -17,12 +18,14 @@ export class AdminDashboardComponent implements OnInit {
   isSubmitting = false;
   isSubmittingIntermediate = false;
   isSubmittingEndEntity = false;
+  isSubmittingCaUser = false;
   error = '';
   success = '';
   certificates: CertificateResponse[] = [];
   form: FormGroup;
   intermediateForm: FormGroup;
   endEntityForm: FormGroup;
+  caUserForm: FormGroup;
 
   readonly availableKeyUsages = [
     { value: 'KEY_CERT_SIGN', label: 'Key Cert Sign' },
@@ -41,7 +44,8 @@ export class AdminDashboardComponent implements OnInit {
     private authService: AuthService,
     private router: Router,
     private fb: FormBuilder,
-    private certificateService: CertificateService
+    private certificateService: CertificateService,
+    private adminService: AdminService,
   ) {
     this.form = this.fb.group({
       commonName: ['', Validators.required],
@@ -78,6 +82,13 @@ export class AdminDashboardComponent implements OnInit {
       subjectKeyIdentifier: [false],
       authorityKeyIdentifier: [false],
       caUserEmail: ['']
+    });
+
+    this.caUserForm = this.fb.group({
+      firstName:    ['', Validators.required],
+      lastName:     ['', Validators.required],
+      email:        ['', [Validators.required, Validators.email]],
+      organization: ['', Validators.required]
     });
   }
 
@@ -195,6 +206,28 @@ export class AdminDashboardComponent implements OnInit {
       error: (err) => {
         this.error = err?.error?.error || 'Greška pri kreiranju end-entity sertifikata.';
         this.isSubmittingEndEntity = false;
+      }
+    });
+  }
+
+  createCaUser(): void {
+    if (this.caUserForm.invalid || this.isSubmittingCaUser) {
+      this.caUserForm.markAllAsTouched();
+      return;
+    }
+    this.isSubmittingCaUser = true;
+    this.error = '';
+    this.success = '';
+
+    this.adminService.createCaUser(this.caUserForm.value).subscribe({
+      next: () => {
+        this.success = `CA korisnik "${this.caUserForm.value.email}" je uspešno kreiran. Lozinka je poslata na email.`;
+        this.caUserForm.reset();
+        this.isSubmittingCaUser = false;
+      },
+      error: (err) => {
+        this.error = err?.error?.message || 'Greška pri kreiranju CA korisnika.';
+        this.isSubmittingCaUser = false;
       }
     });
   }
