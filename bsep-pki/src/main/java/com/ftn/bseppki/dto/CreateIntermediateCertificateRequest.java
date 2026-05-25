@@ -37,4 +37,6 @@ public class CreateIntermediateCertificateRequest {
     private boolean subjectKeyIdentifier;
 
     private boolean authorityKeyIdentifier;
+
+    private String caUserEmail;
 }

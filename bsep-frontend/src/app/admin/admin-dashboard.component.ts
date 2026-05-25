@@ -61,9 +61,10 @@ export class AdminDashboardComponent implements OnInit {
       country: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(2)]],
       validityYears: [3, [Validators.required, Validators.min(1)]],
       issuerSerialNumber: ['', Validators.required],
-      keyUsages: [['KEY_CERT_SIGN', 'CRL_SIGN']],
-      subjectKeyIdentifier: [true],
-      authorityKeyIdentifier: [true]
+      keyUsages: [[]],
+      subjectKeyIdentifier: [false],
+      authorityKeyIdentifier: [false],
+      caUserEmail: ['']
     });
 
     this.endEntityForm = this.fb.group({
@@ -75,7 +76,8 @@ export class AdminDashboardComponent implements OnInit {
       issuerSerialNumber: ['', Validators.required],
       keyUsages: [[]],
       subjectKeyIdentifier: [false],
-      authorityKeyIdentifier: [true]
+      authorityKeyIdentifier: [false],
+      caUserEmail: ['']
     });
   }
 
@@ -153,9 +155,10 @@ export class AdminDashboardComponent implements OnInit {
         this.success = `Intermediate sertifikat "${cert.commonName}" je uspešno kreiran.`;
         this.intermediateForm.reset({
           validityYears: 3,
-          keyUsages: ['KEY_CERT_SIGN', 'CRL_SIGN'],
-          subjectKeyIdentifier: true,
-          authorityKeyIdentifier: true
+          keyUsages: [],
+          subjectKeyIdentifier: false,
+          authorityKeyIdentifier: false,
+          caUserEmail: ''
         });
         this.loadCertificates();
         this.isSubmittingIntermediate = false;
@@ -183,7 +186,8 @@ export class AdminDashboardComponent implements OnInit {
           validityYears: 1,
           keyUsages: [],
           subjectKeyIdentifier: false,
-          authorityKeyIdentifier: true
+          authorityKeyIdentifier: false,
+          caUserEmail: ''
         });
         this.loadCertificates();
         this.isSubmittingEndEntity = false;
@@ -276,5 +280,25 @@ export class AdminDashboardComponent implements OnInit {
   isKeyUsageSelected(keyUsage: string): boolean {
     const currentValues: string[] = this.form.value.keyUsages ?? [];
     return currentValues.includes(keyUsage);
+  }
+
+  onIntermediateKeyUsageChange(keyUsage: string, event: Event): void {
+    const checked = (event.target as HTMLInputElement).checked;
+    const currentValues: string[] = this.intermediateForm.value.keyUsages ?? [];
+    if (checked) {
+      this.intermediateForm.patchValue({ keyUsages: [...new Set([...currentValues, keyUsage])] });
+    } else {
+      this.intermediateForm.patchValue({ keyUsages: currentValues.filter(v => v !== keyUsage) });
+    }
+  }
+
+  onEndEntityKeyUsageChange(keyUsage: string, event: Event): void {
+    const checked = (event.target as HTMLInputElement).checked;
+    const currentValues: string[] = this.endEntityForm.value.keyUsages ?? [];
+    if (checked) {
+      this.endEntityForm.patchValue({ keyUsages: [...new Set([...currentValues, keyUsage])] });
+    } else {
+      this.endEntityForm.patchValue({ keyUsages: currentValues.filter(v => v !== keyUsage) });
+    }
   }
 }

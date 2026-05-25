@@ -62,7 +62,6 @@
       </div>
     </header>
 
-    <!-- ═══════════════ PREGLED ═══════════════ -->
     <div class="content-area" *ngIf="activeSection === 'pregled'">
 
       <div class="page-hero">
@@ -75,7 +74,6 @@
       <p class="message message--error" *ngIf="error">{{ error }}</p>
       <p class="message message--success" *ngIf="success">{{ success }}</p>
 
-      <!-- Statistike -->
       <div class="stats-grid">
         <div class="stat-card">
           <div class="stat-icon pink">
@@ -111,7 +109,6 @@
         </div>
       </div>
 
-      <!-- Root CA forma + poslednji sertifikati -->
       <div class="lower-grid">
 
         <article class="panel form-panel">
@@ -178,6 +175,32 @@
               </div>
             </div>
 
+            <div class="form-group">
+              <label>Key Usage ekstenzije</label>
+              <div class="checkbox-group">
+                <label class="checkbox-item" *ngFor="let ku of availableKeyUsages">
+                  <input type="checkbox"
+                         [checked]="isKeyUsageSelected(ku.value)"
+                         (change)="onKeyUsageChange(ku.value, $event)" />
+                  {{ ku.label }}
+                </label>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Identifikatori ključeva</label>
+              <div class="checkbox-group">
+                <label class="checkbox-item">
+                  <input type="checkbox" formControlName="subjectKeyIdentifier" />
+                  Subject Key Identifier
+                </label>
+                <label class="checkbox-item">
+                  <input type="checkbox" formControlName="authorityKeyIdentifier" />
+                  Authority Key Identifier
+                </label>
+              </div>
+            </div>
+
             <button type="submit" class="submit-btn" [disabled]="isSubmitting">
               <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 2v10M2 7h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
               {{ isSubmitting ? 'Kreiranje...' : 'Kreiraj Root CA sertifikat' }}
@@ -210,10 +233,8 @@
 
       </div>
 
-      <!-- Intermediate i End-Entity — stacked, svaka u punoj širini -->
       <div class="forms-stack">
 
-        <!-- Intermediate -->
         <article class="panel form-panel form-panel--wide">
           <div class="panel-header">
             <div class="panel-title">
@@ -266,6 +287,15 @@
                   Obavezno polje
                 </span>
               </div>
+
+              <div class="form-group">
+                <label>
+                  CA korisnik
+                  <span class="label-hint">email · opciono</span>
+                </label>
+                <input formControlName="caUserEmail" type="email" placeholder="npr. causer@firma.rs" />
+                <span class="field-hint">Ako ne navedete, sertifikat će biti dodeljen administratoru.</span>
+              </div>
             </div>
 
             <div class="form-col">
@@ -298,6 +328,32 @@
                 </div>
               </div>
 
+              <div class="form-group">
+                <label>Key Usage ekstenzije</label>
+                <div class="checkbox-group">
+                  <label class="checkbox-item" *ngFor="let ku of availableKeyUsages">
+                    <input type="checkbox"
+                           [checked]="intermediateForm.value.keyUsages?.includes(ku.value)"
+                           (change)="onIntermediateKeyUsageChange(ku.value, $event)" />
+                    {{ ku.label }}
+                  </label>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label>Identifikatori ključeva</label>
+                <div class="checkbox-group">
+                  <label class="checkbox-item">
+                    <input type="checkbox" formControlName="subjectKeyIdentifier" />
+                    Subject Key Identifier
+                  </label>
+                  <label class="checkbox-item">
+                    <input type="checkbox" formControlName="authorityKeyIdentifier" />
+                    Authority Key Identifier
+                  </label>
+                </div>
+              </div>
+
               <button type="submit" class="submit-btn" [disabled]="isSubmittingIntermediate">
                 <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 2v10M2 7h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
                 {{ isSubmittingIntermediate ? 'Kreiranje...' : 'Kreiraj Intermediate sertifikat' }}
@@ -307,7 +363,6 @@
           </form>
         </article>
 
-        <!-- End-Entity -->
         <article class="panel form-panel form-panel--wide">
           <div class="panel-header">
             <div class="panel-title">
@@ -360,6 +415,15 @@
                   Obavezno polje
                 </span>
               </div>
+
+              <div class="form-group">
+                <label>
+                  CA korisnik
+                  <span class="label-hint">email · opciono</span>
+                </label>
+                <input formControlName="caUserEmail" type="email" placeholder="npr. causer@firma.rs" />
+                <span class="field-hint">Ako ne navedete, sertifikat će biti dodeljen administratoru.</span>
+              </div>
             </div>
 
             <div class="form-col">
@@ -392,6 +456,32 @@
                 </div>
               </div>
 
+              <div class="form-group">
+                <label>Key Usage ekstenzije</label>
+                <div class="checkbox-group">
+                  <label class="checkbox-item" *ngFor="let ku of availableKeyUsages">
+                    <input type="checkbox"
+                           [checked]="endEntityForm.value.keyUsages?.includes(ku.value)"
+                           (change)="onEndEntityKeyUsageChange(ku.value, $event)" />
+                    {{ ku.label }}
+                  </label>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label>Identifikatori ključeva</label>
+                <div class="checkbox-group">
+                  <label class="checkbox-item">
+                    <input type="checkbox" formControlName="subjectKeyIdentifier" />
+                    Subject Key Identifier
+                  </label>
+                  <label class="checkbox-item">
+                    <input type="checkbox" formControlName="authorityKeyIdentifier" />
+                    Authority Key Identifier
+                  </label>
+                </div>
+              </div>
+
               <button type="submit" class="submit-btn submit-btn--green" [disabled]="isSubmittingEndEntity">
                 <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 2v10M2 7h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
                 {{ isSubmittingEndEntity ? 'Kreiranje...' : 'Kreiraj End-Entity sertifikat' }}
@@ -404,7 +494,6 @@
       </div>
     </div>
 
-    <!-- ═══════════════ SVI SERTIFIKATI ═══════════════ -->
     <div class="content-area" *ngIf="activeSection === 'sertifikati'">
       <div class="page-hero">
         <div>
@@ -468,7 +557,6 @@
       </div>
     </div>
 
-    <!-- ═══════════════ KORISNICI ═══════════════ -->
     <div class="content-area" *ngIf="activeSection === 'korisnici'">
       <div class="page-hero">
         <div>

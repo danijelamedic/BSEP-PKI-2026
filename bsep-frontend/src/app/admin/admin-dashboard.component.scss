@@ -36,9 +36,6 @@
   -webkit-font-smoothing: antialiased;
 }
 
-/* ══════════════════════════════
-   SIDEBAR
-══════════════════════════════ */
 .sidebar {
   width: var(--sidebar-w);
   flex-shrink: 0;
@@ -146,9 +143,7 @@
   font-size: 0.8rem;
 }
 
-/* ══════════════════════════════
-   MAIN
-══════════════════════════════ */
+
 .main-content {
   flex: 1;
   display: flex;
@@ -228,9 +223,7 @@
   }
 }
 
-/* ══════════════════════════════
-   CONTENT
-══════════════════════════════ */
+
 .content-area {
   padding: 40px 36px;
   display: flex;
@@ -311,9 +304,7 @@
   }
 }
 
-/* ══════════════════════════════
-   STATS
-══════════════════════════════ */
+
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -375,9 +366,7 @@
   text-transform: uppercase;
 }
 
-/* ══════════════════════════════
-   GRIDS
-══════════════════════════════ */
+
 .lower-grid {
   display: grid;
   grid-template-columns: 1fr 280px;
@@ -391,9 +380,7 @@
   gap: 20px;
 }
 
-/* ══════════════════════════════
-   PANELS
-══════════════════════════════ */
+
 .panel {
   background: var(--surface-2);
   border: 1px solid var(--border-fine);
@@ -507,9 +494,7 @@
   }
 }
 
-/* ══════════════════════════════
-   FORMS
-══════════════════════════════ */
+
 .cert-form {
   display: flex;
   flex-direction: column;
@@ -613,7 +598,6 @@
 
 .req { color: var(--gold); }
 
-/* Submit buttons */
 .submit-btn {
   display: flex;
   align-items: center;
@@ -674,9 +658,7 @@
   }
 }
 
-/* ══════════════════════════════
-   ACTIVITY PANEL
-══════════════════════════════ */
+
 .activity-panel { overflow: hidden; }
 
 .activity-list {
@@ -750,9 +732,7 @@
   border: 1px solid var(--border-fine);
 }
 
-/* ══════════════════════════════
-   TABLE
-══════════════════════════════ */
+
 .cert-table {
   width: 100%;
   border-collapse: collapse;
@@ -885,9 +865,7 @@
   font-style: italic;
 }
 
-/* ══════════════════════════════
-   RESPONSIVE
-══════════════════════════════ */
+
 @media (max-width: 1200px) {
   .stats-grid { grid-template-columns: repeat(2, 1fr); }
   .lower-grid { grid-template-columns: 1fr; }
@@ -898,4 +876,33 @@
   .sidebar { display: none; }
   .content-area { padding: 24px 20px; }
   .top-header { padding: 14px 20px; }
+}
+
+.checkbox-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.checkbox-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  color: var(--silver-mid);
+  cursor: pointer;
+
+  input[type="checkbox"] {
+    width: 15px;
+    height: 15px;
+    accent-color: var(--gold);
+    cursor: pointer;
+  }
+}
+
+.field-hint {
+  font-size: 12px;
+  font-style: italic;
+  opacity: 0.7;
 }

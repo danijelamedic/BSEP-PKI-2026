@@ -76,7 +76,7 @@ public class CertificateService {
     @Transactional
     public CertificateResponse createRootCertificate(CreateRootCertificateRequest request, String adminEmail) {
         try {
-            User admin = validateAdmin(adminEmail);
+            User owner = validateAdmin(adminEmail);
             KeyPair keyPair = generateKeyPair();
             X500Name subject = buildSubject(request);
 
@@ -97,10 +97,10 @@ public class CertificateService {
             saveToKeystore(alias, keyPair.getPrivate(), cert, keystorePassword);
 
             Certificate savedCertificate = certificateRepository.save(
-                    buildCertificateEntity(request, admin, serialNumber, notBefore, notAfter, alias)
+                    buildCertificateEntity(request, owner, serialNumber, notBefore, notAfter, alias)
             );
             keystorePasswordRepository.save(
-                    buildKeystorePasswordEntity(admin, alias, encryptedPassword)
+                    buildKeystorePasswordEntity(owner, alias, encryptedPassword)
             );
 
             return toCertificateResponse(savedCertificate);
@@ -113,13 +113,14 @@ public class CertificateService {
     public CertificateResponse createIntermediateCertificate(
             CreateIntermediateCertificateRequest request, String adminEmail) {
         try {
+            validateAdmin(adminEmail);
+            User owner = resolveOwner(adminEmail, request.getCaUserEmail());
+
             Certificate issuerEntity = certificateRepository
                     .findBySerialNumber(request.getIssuerSerialNumber())
                     .orElseThrow(() -> new RuntimeException("Issuer sertifikat nije pronađen"));
 
             validateIssuer(issuerEntity);
-
-            User admin = validateIssuerAccess(adminEmail, issuerEntity);
 
             String issuerAlias = issuerEntity.getKeystoreAlias();
             KeystorePassword issuerKp = keystorePasswordRepository.findByKeystoreAlias(issuerAlias)
@@ -155,11 +156,11 @@ public class CertificateService {
             Certificate savedCert = certificateRepository.save(
                     buildCertificateEntityGeneric(
                             request.getCommonName(), request.getOrganization(),
-                            admin, serialNumber, notBefore, notAfter,
+                            owner, serialNumber, notBefore, notAfter,
                             alias, "INTERMEDIATE", issuerEntity.getSerialNumber())
             );
             keystorePasswordRepository.save(
-                    buildKeystorePasswordEntity(admin, alias, encryptedPassword));
+                    buildKeystorePasswordEntity(owner, alias, encryptedPassword));
 
             return toCertificateResponse(savedCert);
         } catch (Exception e) {
@@ -171,13 +172,14 @@ public class CertificateService {
     public CertificateResponse createEndEntityCertificate(
             CreateEndEntityCertificateRequest request, String adminEmail) {
         try {
+            validateAdmin(adminEmail);
+            User owner = resolveOwner(adminEmail, request.getCaUserEmail());
+
             Certificate issuerEntity = certificateRepository
                     .findBySerialNumber(request.getIssuerSerialNumber())
                     .orElseThrow(() -> new RuntimeException("Issuer sertifikat nije pronađen"));
 
             validateIssuer(issuerEntity);
-
-            User admin = validateIssuerAccess(adminEmail, issuerEntity);
 
             String issuerAlias = issuerEntity.getKeystoreAlias();
             KeystorePassword issuerKp = keystorePasswordRepository.findByKeystoreAlias(issuerAlias)
@@ -212,16 +214,29 @@ public class CertificateService {
             Certificate savedCert = certificateRepository.save(
                     buildCertificateEntityGeneric(
                             request.getCommonName(), request.getOrganization(),
-                            admin, serialNumber, notBefore, notAfter,
+                            owner, serialNumber, notBefore, notAfter,
                             alias, "END_ENTITY", issuerEntity.getSerialNumber())
             );
             keystorePasswordRepository.save(
-                    buildKeystorePasswordEntity(admin, alias, encryptedPassword));
+                    buildKeystorePasswordEntity(owner, alias, encryptedPassword));
 
             return toCertificateResponse(savedCert);
         } catch (Exception e) {
             throw new RuntimeException("Greška pri kreiranju end-entity sertifikata", e);
         }
+    }
+
+    private User resolveOwner(String adminEmail, String caUserEmail) {
+        if (caUserEmail != null && !caUserEmail.isBlank()) {
+            User caUser = userRepository.findByEmail(caUserEmail)
+                    .orElseThrow(() -> new RuntimeException("CA korisnik nije pronađen"));
+            if (caUser.getRole() != User.Role.CA_USER) {
+                throw new RuntimeException("Korisnik nije CA korisnik");
+            }
+            return caUser;
+        }
+        return userRepository.findByEmail(adminEmail)
+                .orElseThrow(() -> new RuntimeException("Admin nije pronađen"));
     }
 
     private User validateAdmin(String adminEmail) {
@@ -231,25 +246,6 @@ public class CertificateService {
             throw new RuntimeException("Samo administrator može kreirati root sertifikat");
         }
         return admin;
-    }
-
-    private User validateIssuerAccess(String userEmail, Certificate issuerCert) {
-        User user = userRepository.findByEmail(userEmail)
-                .orElseThrow(() -> new RuntimeException("Korisnik nije pronađen"));
-
-        if (user.getRole() == User.Role.ADMIN) {
-            return user;
-        }
-
-        if (user.getRole() == User.Role.CA_USER) {
-            if (!issuerCert.getOrganization().equals(user.getOrganization())) {
-                throw new RuntimeException(
-                        "CA korisnik može izdavati sertifikate samo za svoju organizaciju");
-            }
-            return user;
-        }
-
-        throw new RuntimeException("Nemate pravo da izdajete sertifikate");
     }
 
     private void validateIssuer(Certificate issuerEntity) {
