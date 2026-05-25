@@ -113,13 +113,13 @@ public class CertificateService {
     public CertificateResponse createIntermediateCertificate(
             CreateIntermediateCertificateRequest request, String adminEmail) {
         try {
-            User admin = validateAdmin(adminEmail);
-
             Certificate issuerEntity = certificateRepository
                     .findBySerialNumber(request.getIssuerSerialNumber())
                     .orElseThrow(() -> new RuntimeException("Issuer sertifikat nije pronađen"));
 
             validateIssuer(issuerEntity);
+
+            User admin = validateIssuerAccess(adminEmail, issuerEntity);
 
             String issuerAlias = issuerEntity.getKeystoreAlias();
             KeystorePassword issuerKp = keystorePasswordRepository.findByKeystoreAlias(issuerAlias)
@@ -171,13 +171,13 @@ public class CertificateService {
     public CertificateResponse createEndEntityCertificate(
             CreateEndEntityCertificateRequest request, String adminEmail) {
         try {
-            User admin = validateAdmin(adminEmail);
-
             Certificate issuerEntity = certificateRepository
                     .findBySerialNumber(request.getIssuerSerialNumber())
                     .orElseThrow(() -> new RuntimeException("Issuer sertifikat nije pronađen"));
 
             validateIssuer(issuerEntity);
+
+            User admin = validateIssuerAccess(adminEmail, issuerEntity);
 
             String issuerAlias = issuerEntity.getKeystoreAlias();
             KeystorePassword issuerKp = keystorePasswordRepository.findByKeystoreAlias(issuerAlias)
@@ -231,6 +231,25 @@ public class CertificateService {
             throw new RuntimeException("Samo administrator može kreirati root sertifikat");
         }
         return admin;
+    }
+
+    private User validateIssuerAccess(String userEmail, Certificate issuerCert) {
+        User user = userRepository.findByEmail(userEmail)
+                .orElseThrow(() -> new RuntimeException("Korisnik nije pronađen"));
+
+        if (user.getRole() == User.Role.ADMIN) {
+            return user;
+        }
+
+        if (user.getRole() == User.Role.CA_USER) {
+            if (!issuerCert.getOrganization().equals(user.getOrganization())) {
+                throw new RuntimeException(
+                        "CA korisnik može izdavati sertifikate samo za svoju organizaciju");
+            }
+            return user;
+        }
+
+        throw new RuntimeException("Nemate pravo da izdajete sertifikate");
     }
 
     private void validateIssuer(Certificate issuerEntity) {

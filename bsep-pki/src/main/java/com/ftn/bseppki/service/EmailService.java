@@ -19,4 +19,17 @@ public class EmailService {
                 "http://localhost:8080/api/auth/activate?token=" + token);
         mailSender.send(message);
     }
+
+    public void sendCaUserWelcomeEmail(String toEmail, String rawPassword) {
+        SimpleMailMessage message = new SimpleMailMessage();
+        message.setTo(toEmail);
+        message.setSubject("PKI sistem — vaši pristupni podaci");
+        message.setText(
+                "Kreiran vam je CA korisnički nalog.\n\n" +
+                        "Email: " + toEmail + "\n" +
+                        "Lozinka: " + rawPassword + "\n\n" +
+                        "Pri prvom loginu obavezno promenite lozinku."
+        );
+        mailSender.send(message);
+    }
 }

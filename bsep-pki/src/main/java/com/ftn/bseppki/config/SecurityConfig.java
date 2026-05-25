@@ -33,10 +33,14 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/activate").permitAll()
                         .requestMatchers("/api/auth/login").permitAll()
 
+                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                        .requestMatchers("/api/auth/change-password").authenticated()
                         .requestMatchers("/api/certificates/root").hasRole("ADMIN")
+                        .requestMatchers("/api/certificates/intermediate").hasAnyRole("ADMIN", "CA_USER")
+                        .requestMatchers("/api/certificates/end-entity").hasAnyRole("ADMIN", "CA_USER")
                         .requestMatchers("/api/certificates/my").authenticated()
                         .requestMatchers("/api/certificates/*/download").authenticated()
-                        .requestMatchers("/api/certificates").hasRole("ADMIN")
+                        .requestMatchers("/api/certificates").hasAnyRole("ADMIN", "CA_USER")
                         .requestMatchers("/api/password-manager/**").authenticated()
 
                         .anyRequest().authenticated()
