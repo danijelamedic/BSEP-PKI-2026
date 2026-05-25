@@ -48,10 +48,16 @@ ngOnInit() {
     };
 
     this.authService.login(loginData).subscribe({
-      next: (res) => {
-        this.authService.saveToken(res.token);
-        this.router.navigate([this.authService.isAdmin() ? '/admin' : '/dashboard']);
-      },
+     next: (res) => {
+  this.authService.saveToken(res.token);
+  if (this.authService.mustChangePassword()) {
+    this.router.navigate(['/change-password']);
+  } else if (this.authService.isAdmin()) {
+    this.router.navigate(['/admin']);
+  } else {
+    this.router.navigate(['/dashboard']);
+  }
+},
       error: () => {
         this.error = 'Pogrešan email ili lozinka.';
         this.recaptchaToken = null;

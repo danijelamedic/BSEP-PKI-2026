@@ -3,6 +3,7 @@ import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../auth/auth.service';
 import { CertificateResponse, CertificateService } from '../dashboard/certificate.service';
+import { AdminService } from '../admin.service';
 
 @Component({
   selector: 'app-admin-dashboard',
@@ -17,6 +18,7 @@ export class AdminDashboardComponent implements OnInit {
   isSubmitting = false;
   isSubmittingIntermediate = false;
   isSubmittingEndEntity = false;
+  isSubmittingCaUser = false;
   error = '';
   success = '';
   certificates: CertificateResponse[] = [];
@@ -24,6 +26,7 @@ export class AdminDashboardComponent implements OnInit {
   form: FormGroup;
   intermediateForm: FormGroup;
   endEntityForm: FormGroup;
+  caUserForm: FormGroup;
 
   readonly availableKeyUsages = [
     { value: 'KEY_CERT_SIGN', label: 'Key Cert Sign' },
@@ -42,7 +45,8 @@ export class AdminDashboardComponent implements OnInit {
     private authService: AuthService,
     private router: Router,
     private fb: FormBuilder,
-    private certificateService: CertificateService
+    private certificateService: CertificateService,
+    private adminService: AdminService,
   ) {
     this.form = this.fb.group({
       commonName: ['', Validators.required],
@@ -62,9 +66,10 @@ export class AdminDashboardComponent implements OnInit {
       country: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(2)]],
       validityYears: [3, [Validators.required, Validators.min(1)]],
       issuerSerialNumber: ['', Validators.required],
-      keyUsages: [['KEY_CERT_SIGN', 'CRL_SIGN']],
-      subjectKeyIdentifier: [true],
-      authorityKeyIdentifier: [true]
+      keyUsages: [[]],
+      subjectKeyIdentifier: [false],
+      authorityKeyIdentifier: [false],
+      caUserEmail: ['']
     });
 
     this.endEntityForm = this.fb.group({
@@ -76,7 +81,15 @@ export class AdminDashboardComponent implements OnInit {
       issuerSerialNumber: ['', Validators.required],
       keyUsages: [[]],
       subjectKeyIdentifier: [false],
-      authorityKeyIdentifier: [true]
+      authorityKeyIdentifier: [false],
+      caUserEmail: ['']
+    });
+
+    this.caUserForm = this.fb.group({
+      firstName:    ['', Validators.required],
+      lastName:     ['', Validators.required],
+      email:        ['', [Validators.required, Validators.email]],
+      organization: ['', Validators.required]
     });
   }
 
@@ -154,9 +167,10 @@ export class AdminDashboardComponent implements OnInit {
         this.success = `Intermediate sertifikat "${cert.commonName}" je uspešno kreiran.`;
         this.intermediateForm.reset({
           validityYears: 3,
-          keyUsages: ['KEY_CERT_SIGN', 'CRL_SIGN'],
-          subjectKeyIdentifier: true,
-          authorityKeyIdentifier: true
+          keyUsages: [],
+          subjectKeyIdentifier: false,
+          authorityKeyIdentifier: false,
+          caUserEmail: ''
         });
         this.loadCertificates();
         this.isSubmittingIntermediate = false;
@@ -184,7 +198,8 @@ export class AdminDashboardComponent implements OnInit {
           validityYears: 1,
           keyUsages: [],
           subjectKeyIdentifier: false,
-          authorityKeyIdentifier: true
+          authorityKeyIdentifier: false,
+          caUserEmail: ''
         });
         this.loadCertificates();
         this.isSubmittingEndEntity = false;
@@ -192,6 +207,28 @@ export class AdminDashboardComponent implements OnInit {
       error: (err) => {
         this.error = err?.error?.error || 'Greška pri kreiranju end-entity sertifikata.';
         this.isSubmittingEndEntity = false;
+      }
+    });
+  }
+
+  createCaUser(): void {
+    if (this.caUserForm.invalid || this.isSubmittingCaUser) {
+      this.caUserForm.markAllAsTouched();
+      return;
+    }
+    this.isSubmittingCaUser = true;
+    this.error = '';
+    this.success = '';
+
+    this.adminService.createCaUser(this.caUserForm.value).subscribe({
+      next: () => {
+        this.success = `CA korisnik "${this.caUserForm.value.email}" je uspešno kreiran. Lozinka je poslata na email.`;
+        this.caUserForm.reset();
+        this.isSubmittingCaUser = false;
+      },
+      error: (err) => {
+        this.error = err?.error?.message || 'Greška pri kreiranju CA korisnika.';
+        this.isSubmittingCaUser = false;
       }
     });
   }
@@ -318,4 +355,25 @@ export class AdminDashboardComponent implements OnInit {
     const currentValues: string[] = this.form.value.keyUsages ?? [];
     return currentValues.includes(keyUsage);
   }
+  onIntermediateKeyUsageChange(keyUsage: string, event: Event): void {
+    const checked = (event.target as HTMLInputElement).checked;
+    const currentValues: string[] = this.intermediateForm.value.keyUsages ?? [];
+    if (checked) {
+      this.intermediateForm.patchValue({ keyUsages: [...new Set([...currentValues, keyUsage])] });
+    } else {
+      this.intermediateForm.patchValue({ keyUsages: currentValues.filter(v => v !== keyUsage) });
+    }
+  }
+
+  onEndEntityKeyUsageChange(keyUsage: string, event: Event): void {
+    const checked = (event.target as HTMLInputElement).checked;
+    const currentValues: string[] = this.endEntityForm.value.keyUsages ?? [];
+    if (checked) {
+      this.endEntityForm.patchValue({ keyUsages: [...new Set([...currentValues, keyUsage])] });
+    } else {
+      this.endEntityForm.patchValue({ keyUsages: currentValues.filter(v => v !== keyUsage) });
+    }
+  }
 }
+
+

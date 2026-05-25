@@ -71,4 +71,13 @@ export class AuthService {
     const role = this.getUserRole();
     return role === 'END_USER' || role === 'USER';
   }
+
+  changePassword(newPassword: string): Observable<any> {
+  return this.http.post(`${this.api}/change-password`, { newPassword });
+}
+
+mustChangePassword(): boolean {
+  const payload = this.getPayload();
+  return payload?.mustChangePassword === true;
+}
 }

@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.Map;
@@ -29,6 +30,9 @@ public class AuthService {
 
     @Value("${recaptcha.secret-key}")
     private String recaptchaSecretKey;
+
+    @Value("${recaptcha.bypass:false}")
+    private boolean recaptchaBypass;
 
     public void register(RegisterRequest request) {
         if (userRepository.existsByEmail(request.getEmail())) {
@@ -96,6 +100,7 @@ public class AuthService {
     }
 
     private void verifyRecaptcha(String token) {
+        if (recaptchaBypass) return;
         String url = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 
         org.springframework.http.HttpHeaders headers = new org.springframework.http.HttpHeaders();
@@ -111,5 +116,14 @@ public class AuthService {
         if (response == null || !Boolean.TRUE.equals(response.get("success"))) {
             throw new RuntimeException("reCAPTCHA validacija nije uspela");
         }
+    }
+
+    @Transactional
+    public void changePassword(String email, String newPassword) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("Korisnik nije pronađen"));
+        user.setPassword(passwordEncoder.encode(newPassword));
+        user.setMustChangePassword(false);
+        userRepository.save(user);
     }
 }

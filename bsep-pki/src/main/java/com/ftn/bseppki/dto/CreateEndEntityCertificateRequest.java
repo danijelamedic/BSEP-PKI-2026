@@ -37,4 +37,6 @@ public class CreateEndEntityCertificateRequest {
     private boolean subjectKeyIdentifier;
 
     private boolean authorityKeyIdentifier;
+
+    private String caUserEmail;
 }

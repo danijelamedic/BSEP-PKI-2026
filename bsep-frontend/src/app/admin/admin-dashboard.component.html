@@ -62,7 +62,6 @@
       </div>
     </header>
 
-    <!-- ═══════════════ PREGLED ═══════════════ -->
     <div class="content-area" *ngIf="activeSection === 'pregled'">
 
       <div class="page-hero">
@@ -75,7 +74,6 @@
       <p class="message message--error" *ngIf="error">{{ error }}</p>
       <p class="message message--success" *ngIf="success">{{ success }}</p>
 
-      <!-- Statistike -->
       <div class="stats-grid">
         <div class="stat-card">
           <div class="stat-icon pink">
@@ -111,7 +109,6 @@
         </div>
       </div>
 
-      <!-- Root CA forma + poslednji sertifikati -->
       <div class="lower-grid">
 
         <article class="panel form-panel">
@@ -178,6 +175,32 @@
               </div>
             </div>
 
+            <div class="form-group">
+              <label>Key Usage ekstenzije</label>
+              <div class="checkbox-group">
+                <label class="checkbox-item" *ngFor="let ku of availableKeyUsages">
+                  <input type="checkbox"
+                         [checked]="isKeyUsageSelected(ku.value)"
+                         (change)="onKeyUsageChange(ku.value, $event)" />
+                  {{ ku.label }}
+                </label>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Identifikatori ključeva</label>
+              <div class="checkbox-group">
+                <label class="checkbox-item">
+                  <input type="checkbox" formControlName="subjectKeyIdentifier" />
+                  Subject Key Identifier
+                </label>
+                <label class="checkbox-item">
+                  <input type="checkbox" formControlName="authorityKeyIdentifier" />
+                  Authority Key Identifier
+                </label>
+              </div>
+            </div>
+
             <button type="submit" class="submit-btn" [disabled]="isSubmitting">
               <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 2v10M2 7h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
               {{ isSubmitting ? 'Kreiranje...' : 'Kreiraj Root CA sertifikat' }}
@@ -210,10 +233,8 @@
 
       </div>
 
-      <!-- Intermediate i End-Entity — stacked, svaka u punoj širini -->
       <div class="forms-stack">
 
-        <!-- Intermediate -->
         <article class="panel form-panel form-panel--wide">
           <div class="panel-header">
             <div class="panel-title">
@@ -266,6 +287,15 @@
                   Obavezno polje
                 </span>
               </div>
+
+              <div class="form-group">
+                <label>
+                  CA korisnik
+                  <span class="label-hint">email · opciono</span>
+                </label>
+                <input formControlName="caUserEmail" type="email" placeholder="npr. causer@firma.rs" />
+                <span class="field-hint">Ako ne navedete, sertifikat će biti dodeljen administratoru.</span>
+              </div>
             </div>
 
             <div class="form-col">
@@ -298,6 +328,32 @@
                 </div>
               </div>
 
+              <div class="form-group">
+                <label>Key Usage ekstenzije</label>
+                <div class="checkbox-group">
+                  <label class="checkbox-item" *ngFor="let ku of availableKeyUsages">
+                    <input type="checkbox"
+                           [checked]="intermediateForm.value.keyUsages?.includes(ku.value)"
+                           (change)="onIntermediateKeyUsageChange(ku.value, $event)" />
+                    {{ ku.label }}
+                  </label>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label>Identifikatori ključeva</label>
+                <div class="checkbox-group">
+                  <label class="checkbox-item">
+                    <input type="checkbox" formControlName="subjectKeyIdentifier" />
+                    Subject Key Identifier
+                  </label>
+                  <label class="checkbox-item">
+                    <input type="checkbox" formControlName="authorityKeyIdentifier" />
+                    Authority Key Identifier
+                  </label>
+                </div>
+              </div>
+
               <button type="submit" class="submit-btn" [disabled]="isSubmittingIntermediate">
                 <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 2v10M2 7h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
                 {{ isSubmittingIntermediate ? 'Kreiranje...' : 'Kreiraj Intermediate sertifikat' }}
@@ -307,7 +363,6 @@
           </form>
         </article>
 
-        <!-- End-Entity -->
         <article class="panel form-panel form-panel--wide">
           <div class="panel-header">
             <div class="panel-title">
@@ -360,6 +415,15 @@
                   Obavezno polje
                 </span>
               </div>
+
+              <div class="form-group">
+                <label>
+                  CA korisnik
+                  <span class="label-hint">email · opciono</span>
+                </label>
+                <input formControlName="caUserEmail" type="email" placeholder="npr. causer@firma.rs" />
+                <span class="field-hint">Ako ne navedete, sertifikat će biti dodeljen administratoru.</span>
+              </div>
             </div>
 
             <div class="form-col">
@@ -392,6 +456,32 @@
                 </div>
               </div>
 
+              <div class="form-group">
+                <label>Key Usage ekstenzije</label>
+                <div class="checkbox-group">
+                  <label class="checkbox-item" *ngFor="let ku of availableKeyUsages">
+                    <input type="checkbox"
+                           [checked]="endEntityForm.value.keyUsages?.includes(ku.value)"
+                           (change)="onEndEntityKeyUsageChange(ku.value, $event)" />
+                    {{ ku.label }}
+                  </label>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label>Identifikatori ključeva</label>
+                <div class="checkbox-group">
+                  <label class="checkbox-item">
+                    <input type="checkbox" formControlName="subjectKeyIdentifier" />
+                    Subject Key Identifier
+                  </label>
+                  <label class="checkbox-item">
+                    <input type="checkbox" formControlName="authorityKeyIdentifier" />
+                    Authority Key Identifier
+                  </label>
+                </div>
+              </div>
+
               <button type="submit" class="submit-btn submit-btn--green" [disabled]="isSubmittingEndEntity">
                 <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 2v10M2 7h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
                 {{ isSubmittingEndEntity ? 'Kreiranje...' : 'Kreiraj End-Entity sertifikat' }}
@@ -404,7 +494,6 @@
       </div>
     </div>
 
-    <!-- ═══════════════ SVI SERTIFIKATI ═══════════════ -->
     <div class="content-area" *ngIf="activeSection === 'sertifikati'">
       <div class="page-hero">
         <div>
@@ -493,41 +582,45 @@
               </div>
             </div>
 
-            <div class="details-grid">
-              <div class="detail-item">
-                <span>Tip</span>
-                <strong>{{ certTypeLabel(selected.certType) }}</strong>
-              </div>
-              <div class="detail-item">
-                <span>Status</span>
-                <strong>{{ selected.revoked ? 'Povučen' : 'Aktivan' }}</strong>
-              </div>
-              <div class="detail-item">
-                <span>Subject</span>
-                <strong>{{ selected.commonName }} / {{ selected.organization }}</strong>
-              </div>
-              <div class="detail-item">
-                <span>Issuer</span>
-                <strong>{{ getIssuerName(selected.issuerSerialNumber) }}</strong>
-              </div>
-              <div class="detail-item">
-                <span>Serijski broj</span>
-                <strong class="mono">{{ selected.serialNumber }}</strong>
-              </div>
-              <div class="detail-item">
-                <span>Period važenja</span>
-                <strong>{{ formatDate(selected.validFrom) }} - {{ formatDate(selected.validTo) }}</strong>
-              </div>
-              <div class="detail-item">
-                <span>Keystore alias</span>
-                <strong class="mono">{{ selected.keystoreAlias }}</strong>
-              </div>
-              <div class="detail-item">
-                <span>Datum kreiranja</span>
-                <strong>{{ formatDateTime(selected.createdAt) }}</strong>
-              </div>
-            </div>
-          </div>
+<div class="details-grid">
+  <div class="detail-col">
+    <div class="detail-item">
+      <span>Tip</span>
+      <strong>{{ certTypeLabel(selected.certType) }}</strong>
+    </div>
+    <div class="detail-item">
+      <span>Subject</span>
+      <strong>{{ selected.commonName }} / {{ selected.organization }}</strong>
+    </div>
+    <div class="detail-item">
+      <span>Serijski broj</span>
+      <strong class="mono">{{ selected.serialNumber }}</strong>
+    </div>
+    <div class="detail-item">
+      <span>Keystore alias</span>
+      <strong class="mono">{{ selected.keystoreAlias }}</strong>
+    </div>
+  </div>
+  <div class="detail-col">
+    <div class="detail-item">
+      <span>Status</span>
+      <strong>{{ selected.revoked ? 'Povučen' : 'Aktivan' }}</strong>
+    </div>
+    <div class="detail-item">
+      <span>Issuer</span>
+      <strong>{{ getIssuerName(selected.issuerSerialNumber) }}</strong>
+    </div>
+    <div class="detail-item">
+      <span>Period važenja</span>
+      <strong>{{ formatDate(selected.validFrom) }} - {{ formatDate(selected.validTo) }}</strong>
+    </div>
+    <div class="detail-item">
+      <span>Datum kreiranja</span>
+      <strong>{{ formatDateTime(selected.createdAt) }}</strong>
+    </div>
+  </div>
+   </div>
+</div>
         </div>
         <div *ngIf="!isLoadingCertificates && certificates.length === 0" class="empty-state">
           Nema sertifikata. Kreirajte prvi root CA sertifikat.
@@ -535,22 +628,136 @@
       </div>
     </div>
 
-    <!-- ═══════════════ KORISNICI ═══════════════ -->
-    <div class="content-area" *ngIf="activeSection === 'korisnici'">
-      <div class="page-hero">
-        <div>
-          <h1>Korisnici</h1>
-          <p class="hero-sub">Upravljanje CA korisnicima i end-entity korisnicima</p>
+
+<div class="content-area" *ngIf="activeSection === 'korisnici'">
+  <div class="page-hero">
+    <div>
+      <h1>Korisnici</h1>
+      <p class="hero-sub">Upravljanje CA korisnicima sistema</p>
+    </div>
+  </div>
+
+  <p class="message message--error" *ngIf="error">{{ error }}</p>
+  <p class="message message--success" *ngIf="success">{{ success }}</p>
+
+  <div class="lower-grid">
+
+    <!-- Forma za kreiranje CA korisnika -->
+    <article class="panel form-panel">
+      <div class="panel-header">
+        <div class="panel-title">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <circle cx="7" cy="5" r="3" stroke="currentColor" stroke-width="1.4"/>
+            <path d="M1 14c0-3 2.686-4.5 6-4.5s6 1.5 6 4.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+            <path d="M12 7v4M10 9h4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+          </svg>
+          Novi CA korisnik
         </div>
-        <button class="primary-btn">
-          Dodaj CA korisnika
-          <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 12L12 2M12 2H5M12 2v7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </button>
+        <span class="panel-badge panel-badge--blue">CA_USER uloga</span>
       </div>
-      <div class="panel">
-        <div class="empty-state">Upravljanje korisnicima — u implementaciji.</div>
+
+      <form [formGroup]="caUserForm" (ngSubmit)="createCaUser()" class="cert-form">
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>
+              Ime
+              <span class="req">*</span>
+            </label>
+            <input formControlName="firstName" type="text" placeholder="npr. Marko" />
+            <span class="field-error"
+                  *ngIf="caUserForm.get('firstName')?.invalid && caUserForm.get('firstName')?.touched">
+              Obavezno polje
+            </span>
+          </div>
+          <div class="form-group">
+            <label>
+              Prezime
+              <span class="req">*</span>
+            </label>
+            <input formControlName="lastName" type="text" placeholder="npr. Marković" />
+            <span class="field-error"
+                  *ngIf="caUserForm.get('lastName')?.invalid && caUserForm.get('lastName')?.touched">
+              Obavezno polje
+            </span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>
+            Email adresa
+            <span class="req">*</span>
+          </label>
+          <input formControlName="email" type="email" placeholder="npr. marko@firma.rs" />
+          <span class="field-error"
+                *ngIf="caUserForm.get('email')?.invalid && caUserForm.get('email')?.touched">
+            Unesite validan email.
+          </span>
+        </div>
+
+        <div class="form-group">
+          <label>
+            Organizacija
+            <span class="req">*</span>
+          </label>
+          <input formControlName="organization" type="text" placeholder="npr. Firma d.o.o." />
+          <span class="field-error"
+                *ngIf="caUserForm.get('organization')?.invalid && caUserForm.get('organization')?.touched">
+            Obavezno polje
+          </span>
+        </div>
+
+        <div class="field-hint" style="margin-bottom: 1rem;">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+            <circle cx="7" cy="7" r="6" stroke="currentColor" stroke-width="1.3"/>
+            <path d="M7 6v4M7 4.5v.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+          </svg>
+          Sistem će automatski generisati nasumičnu lozinku i poslati je korisniku na email.
+          Korisnik mora promeniti lozinku pri prvom loginu.
+        </div>
+
+        <button type="submit" class="submit-btn" [disabled]="isSubmittingCaUser">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+            <path d="M7 2v10M2 7h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          {{ isSubmittingCaUser ? 'Kreiranje...' : 'Kreiraj CA korisnika' }}
+        </button>
+
+      </form>
+    </article>
+
+    <!-- Info panel -->
+    <div class="panel activity-panel">
+      <div class="panel-header">
+        <div class="panel-title">O CA korisnicima</div>
+      </div>
+      <div style="padding: 1.25rem; display: flex; flex-direction: column; gap: 1rem;">
+        <div class="info-item">
+          <div class="info-dot teal"></div>
+          <div>
+            <strong>Intermediate i End-Entity sertifikati</strong>
+            <p class="activity-time">CA korisnik može izdavati sertifikate samo za svoju organizaciju.</p>
+          </div>
+        </div>
+        <div class="info-item">
+          <div class="info-dot amber"></div>
+          <div>
+            <strong>Automatska lozinka</strong>
+            <p class="activity-time">Sistem generiše 16-karakternu nasumičnu lozinku i šalje je emailom.</p>
+          </div>
+        </div>
+        <div class="info-item">
+          <div class="info-dot pink"></div>
+          <div>
+            <strong>Obavezna promena lozinke</strong>
+            <p class="activity-time">Pri prvom loginu korisnik mora promeniti podrazumevanu lozinku.</p>
+          </div>
+        </div>
       </div>
     </div>
 
   </div>
 </div>
+  </div>
+</div>
+
