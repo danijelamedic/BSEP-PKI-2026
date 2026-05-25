@@ -508,49 +508,116 @@
 
       <p class="message message--error" *ngIf="error">{{ error }}</p>
 
-      <div class="panel" style="overflow: auto;">
+      <div class="panel certificates-panel">
         <div class="panel-header">
           <div class="panel-title">Sertifikati ({{ certificates.length }})</div>
           <button class="refresh-btn" (click)="loadCertificates()">Osveži</button>
         </div>
         <div *ngIf="isLoadingCertificates" class="loading-msg">Učitavanje...</div>
-        <table *ngIf="!isLoadingCertificates && certificates.length > 0" class="cert-table">
-          <thead>
-            <tr>
-              <th>Naziv</th>
-              <th>Tip</th>
-              <th>Organizacija</th>
-              <th>Serijski broj</th>
-              <th>Važi do</th>
-              <th>Status</th>
-              <th>Akcije</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let c of certificates">
-              <td>{{ c.commonName }}</td>
-              <td><span class="type-badge">{{ certTypeLabel(c.certType) }}</span></td>
-              <td>{{ c.organization }}</td>
-              <td class="mono">{{ c.serialNumber }}</td>
-              <td>{{ formatDate(c.validTo) }}</td>
-              <td>
-                <span class="status-badge" [class.revoked]="c.revoked">
-                  {{ c.revoked ? 'Povučen' : 'Aktivan' }}
-                </span>
-              </td>
-              <td class="actions-cell">
-                <button class="action-btn" title="Preuzmi" [disabled]="c.revoked"
-                        (click)="downloadCertificate(c.serialNumber, c.commonName)">
+        <div *ngIf="!isLoadingCertificates && certificates.length > 0" class="certificate-browser">
+          <div class="table-scroll">
+            <table class="cert-table">
+              <thead>
+                <tr>
+                  <th>Naziv</th>
+                  <th>Tip</th>
+                  <th>Organizacija</th>
+                  <th>Serijski broj</th>
+                  <th>Važi do</th>
+                  <th>Status</th>
+                  <th>Akcije</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr
+                  *ngFor="let c of certificates"
+                  [class.selected-row]="selectedCertificate?.serialNumber === c.serialNumber"
+                  (click)="selectCertificate(c)">
+                  <td>{{ c.commonName }}</td>
+                  <td><span class="type-badge"
+                            [ngClass]="{
+                              'type-badge--root': c.certType === 'ROOT',
+                              'type-badge--intermediate': c.certType === 'INTERMEDIATE',
+                              'type-badge--end-entity': c.certType === 'END_ENTITY',
+                              'type-badge--default': !['ROOT', 'INTERMEDIATE', 'END_ENTITY'].includes(c.certType)
+                            }">{{ certTypeLabel(c.certType) }}</span></td>
+                  <td>{{ c.organization }}</td>
+                  <td class="mono">{{ c.serialNumber }}</td>
+                  <td>{{ formatDate(c.validTo) }}</td>
+                  <td>
+                    <span class="status-badge" [class.revoked]="c.revoked">
+                      {{ c.revoked ? 'Povučen' : 'Aktivan' }}
+                    </span>
+                  </td>
+                  <td class="actions-cell">
+                    <button class="action-btn download" title="Preuzmi"
+                            (click)="downloadCertificate(c.serialNumber, c.commonName); $event.stopPropagation()">
+                      <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 2v7M4 6l3 3 3-3M2 11h10" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </button>
+                    <button class="action-btn danger" title="Povuci" [disabled]="c.revoked"
+                            (click)="revokeCertificate(c.serialNumber); $event.stopPropagation()">
+                      <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="5.5" stroke="currentColor" stroke-width="1.3"/><path d="M4.5 4.5l5 5M9.5 4.5l-5 5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="certificate-details" *ngIf="selectedCertificate as selected">
+            <div class="details-header">
+              <div>
+                <h2>{{ selected.commonName }}</h2>
+                <p>{{ selected.organization }}</p>
+              </div>
+              <div class="details-actions">
+                <button class="action-btn download" title="Preuzmi"
+                        (click)="downloadCertificate(selected.serialNumber, selected.commonName)">
                   <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 2v7M4 6l3 3 3-3M2 11h10" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </button>
-                <button class="action-btn danger" title="Povuci" [disabled]="c.revoked"
-                        (click)="revokeCertificate(c.serialNumber)">
+                <button class="action-btn danger" title="Povuci" [disabled]="selected.revoked"
+                        (click)="revokeCertificate(selected.serialNumber)">
                   <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="5.5" stroke="currentColor" stroke-width="1.3"/><path d="M4.5 4.5l5 5M9.5 4.5l-5 5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
                 </button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+              </div>
+            </div>
+
+            <div class="details-grid">
+              <div class="detail-item">
+                <span>Tip</span>
+                <strong>{{ certTypeLabel(selected.certType) }}</strong>
+              </div>
+              <div class="detail-item">
+                <span>Status</span>
+                <strong>{{ selected.revoked ? 'Povučen' : 'Aktivan' }}</strong>
+              </div>
+              <div class="detail-item">
+                <span>Subject</span>
+                <strong>{{ selected.commonName }} / {{ selected.organization }}</strong>
+              </div>
+              <div class="detail-item">
+                <span>Issuer</span>
+                <strong>{{ getIssuerName(selected.issuerSerialNumber) }}</strong>
+              </div>
+              <div class="detail-item">
+                <span>Serijski broj</span>
+                <strong class="mono">{{ selected.serialNumber }}</strong>
+              </div>
+              <div class="detail-item">
+                <span>Period važenja</span>
+                <strong>{{ formatDate(selected.validFrom) }} - {{ formatDate(selected.validTo) }}</strong>
+              </div>
+              <div class="detail-item">
+                <span>Keystore alias</span>
+                <strong class="mono">{{ selected.keystoreAlias }}</strong>
+              </div>
+              <div class="detail-item">
+                <span>Datum kreiranja</span>
+                <strong>{{ formatDateTime(selected.createdAt) }}</strong>
+              </div>
+            </div>
+          </div>
+        </div>
         <div *ngIf="!isLoadingCertificates && certificates.length === 0" class="empty-state">
           Nema sertifikata. Kreirajte prvi root CA sertifikat.
         </div>
@@ -688,6 +755,6 @@
 
   </div>
 </div>
-
   </div>
 </div>
+

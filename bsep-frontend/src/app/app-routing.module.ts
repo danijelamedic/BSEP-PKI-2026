@@ -9,6 +9,7 @@ import { PasswordManagerComponent } from './password-manager/password-manager.co
 import { AuthGuard } from './auth/auth.guard';
 import { AdminGuard } from './auth/admin.guard';
 import { ChangePasswordComponent } from './change-password/change-password.component';
+import { CsrComponent } from './csr/csr.component';
 
 
 const routes: Routes = [
@@ -32,6 +33,11 @@ const routes: Routes = [
   },
   { path: 'change-password', component: ChangePasswordComponent, canActivate: [AuthGuard] },
 
+  {
+    path: 'csr',
+    component: CsrComponent,
+    canActivate: [AuthGuard]
+  }
 ];
 
 @NgModule({

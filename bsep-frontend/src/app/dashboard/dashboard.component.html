@@ -119,15 +119,22 @@
             </div>
           </div>
           <div class="quick-actions">
-            <div class="action-card">
+            <div class="action-card" routerLink="/csr">
               <div class="action-icon teal">
-                <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                  <path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                </svg>
               </div>
               <div class="action-body">
-                <div class="action-title">Pošalji CSR</div>
-                <div class="action-desc">Uploaduj Certificate Signing Request</div>
+                <div class="action-title" *ngIf="userRole !== 'CA_USER'">Pošalji CSR</div>
+                <div class="action-title" *ngIf="userRole === 'CA_USER'">Pregled CSR zahteva</div>
+                <div class="action-desc" *ngIf="userRole !== 'CA_USER'">Uploaduj Certificate Signing Request</div>
+                <div class="action-desc" *ngIf="userRole === 'CA_USER'">Pregledaj i odobri CSR zahteve</div>
               </div>
-              <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 12L12 2M12 2H5M12 2v7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                <path d="M2 12L12 2M12 2H5M12 2v7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
+                  stroke-linejoin="round" />
+              </svg>
             </div>
             <div class="action-card" (click)="setSection('sertifikati')">
               <div class="action-icon pink">
@@ -155,7 +162,7 @@
         <div class="panel activity-panel">
           <div class="panel-header">
             <div class="panel-title">Poslednji sertifikati</div>
-            <a class="panel-link" (click)="setSection('sertifikati')">Svi →</a>
+            <a class="panel-link" (click)="setSection('sertifikati')">Svi -></a>
           </div>
           <div class="activity-list">
             <div class="activity-item" *ngFor="let c of certificates | slice:0:5">
@@ -185,47 +192,117 @@
         </div>
       </div>
 
-      <div class="panel" style="overflow: auto;">
+      <div class="panel certificates-panel">
         <div class="panel-header">
           <div class="panel-title">Sertifikati</div>
           <button class="refresh-btn" (click)="loadCertificates()">Osveži</button>
         </div>
         <div *ngIf="loadingCerts" class="loading-msg">Učitavanje...</div>
         <div *ngIf="certError" class="error-msg">{{ certError }}</div>
-        <table *ngIf="!loadingCerts && certificates.length > 0" class="cert-table">
-          <thead>
-            <tr>
-              <th>Common Name</th>
-              <th>Tip</th>
-              <th>Organizacija</th>
-              <th>Važi do</th>
-              <th>Status</th>
-              <th>Akcije</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let c of certificates">
-              <td>{{ c.commonName }}</td>
-              <td><span class="type-badge">{{ certTypeLabel(c.certType) }}</span></td>
-              <td>{{ c.organization }}</td>
-              <td>{{ formatDate(c.validTo) }}</td>
-              <td>
-                <span class="status-badge" [class.revoked]="c.revoked">
-                  {{ c.revoked ? 'Povučen' : 'Aktivan' }}
-                </span>
-              </td>
-              <td class="actions-cell">
-                <button class="action-btn" title="Preuzmi" [disabled]="c.revoked"
-                  (click)="downloadCertificate(c.serialNumber, c.commonName)">
+        <div *ngIf="!loadingCerts && certificates.length > 0" class="certificate-browser">
+          <div class="table-scroll">
+            <table class="cert-table">
+              <thead>
+                <tr>
+                  <th>Naziv</th>
+                  <th>Tip</th>
+                  <th>Organizacija</th>
+                  <th>Serijski broj</th>
+                  <th>Važi do</th>
+                  <th>Status</th>
+                  <th>Akcije</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr
+                  *ngFor="let c of certificates"
+                  [class.selected-row]="selectedCertificate?.serialNumber === c.serialNumber"
+                  (click)="selectCertificate(c)">
+                  <td>{{ c.commonName }}</td>
+                  <td><span class="type-badge"
+                            [ngClass]="{
+                              'type-badge--root': c.certType === 'ROOT',
+                              'type-badge--intermediate': c.certType === 'INTERMEDIATE',
+                              'type-badge--end-entity': c.certType === 'END_ENTITY',
+                              'type-badge--default': !['ROOT', 'INTERMEDIATE', 'END_ENTITY'].includes(c.certType)
+                            }">{{ certTypeLabel(c.certType) }}</span></td>
+                  <td>{{ c.organization }}</td>
+                  <td class="mono">{{ c.serialNumber }}</td>
+                  <td>{{ formatDate(c.validTo) }}</td>
+                  <td>
+                    <span class="status-badge" [class.revoked]="c.revoked">
+                      {{ c.revoked ? 'Povučen' : 'Aktivan' }}
+                    </span>
+                  </td>
+                  <td class="actions-cell">
+                    <button class="action-btn download" title="Preuzmi"
+                      (click)="downloadCertificate(c.serialNumber, c.commonName); $event.stopPropagation()">
+                      <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 2v7M4 6l3 3 3-3M2 11h10" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </button>
+                    <button class="action-btn danger" title="Povuci" [disabled]="c.revoked"
+                      (click)="revokeCertificate(); $event.stopPropagation()">
+                      <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="5.5" stroke="currentColor" stroke-width="1.3"/><path d="M4.5 4.5l5 5M9.5 4.5l-5 5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="certificate-details" *ngIf="selectedCertificate as selected">
+            <div class="details-header">
+              <div>
+                <h2>{{ selected.commonName }}</h2>
+                <p>{{ selected.organization }}</p>
+              </div>
+              <div class="details-actions">
+                <button class="action-btn download" title="Preuzmi"
+                  (click)="downloadCertificate(selected.serialNumber, selected.commonName)">
                   <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 2v7M4 6l3 3 3-3M2 11h10" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </button>
-                <button class="action-btn danger" title="Povuci sertifikat" [disabled]="c.revoked">
+                <button class="action-btn danger" title="Povuci" [disabled]="selected.revoked"
+                  (click)="revokeCertificate()">
                   <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="5.5" stroke="currentColor" stroke-width="1.3"/><path d="M4.5 4.5l5 5M9.5 4.5l-5 5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
                 </button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+              </div>
+            </div>
+
+            <div class="details-grid">
+              <div class="detail-item">
+                <span>Tip</span>
+                <strong>{{ certTypeLabel(selected.certType) }}</strong>
+              </div>
+              <div class="detail-item">
+                <span>Status</span>
+                <strong>{{ selected.revoked ? 'Povucen' : 'Aktivan' }}</strong>
+              </div>
+              <div class="detail-item">
+                <span>Subject</span>
+                <strong>{{ selected.commonName }} / {{ selected.organization }}</strong>
+              </div>
+              <div class="detail-item">
+                <span>Issuer</span>
+                <strong>{{ getIssuerName(selected.issuerSerialNumber) }}</strong>
+              </div>
+              <div class="detail-item">
+                <span>Serijski broj</span>
+                <strong class="mono">{{ selected.serialNumber }}</strong>
+              </div>
+              <div class="detail-item">
+                <span>Period važenja</span>
+                <strong>{{ formatDate(selected.validFrom) }} - {{ formatDate(selected.validTo) }}</strong>
+              </div>
+              <div class="detail-item">
+                <span>Keystore alias</span>
+                <strong class="mono">{{ selected.keystoreAlias }}</strong>
+              </div>
+              <div class="detail-item">
+                <span>Kreiran</span>
+                <strong>{{ formatDateTime(selected.createdAt) }}</strong>
+              </div>
+            </div>
+          </div>
+        </div>
         <div *ngIf="!loadingCerts && certificates.length === 0" class="empty-state">
           Nemate sertifikata. Pošaljite CSR zahtev da dobijete prvi sertifikat.
         </div>
@@ -248,7 +325,7 @@
           </div>
         </div>
         <div class="profile-info">
-          <div class="info-row"><span>Organizacija</span><span>{{ userOrg || '—' }}</span></div>
+          <div class="info-row"><span>Organizacija</span><span>{{ userOrg || '-' }}</span></div>
           <div class="info-row"><span>Uloga</span><span>{{ userRole }}</span></div>
         </div>
         <button class="logout-full-btn" (click)="logout()">Odjavi se</button>
@@ -256,12 +333,12 @@
     </div>
 
     <a class="nav-item" (click)="openPasswordManager()">
-  <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-    <rect x="2" y="7" width="12" height="8" rx="1" stroke="currentColor" stroke-width="1.4"/>
-    <path d="M5 7V5a3 3 0 0 1 6 0v2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
-  </svg>
-  Password manager
-</a>
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+        <rect x="2" y="7" width="12" height="8" rx="1" stroke="currentColor" stroke-width="1.4"/>
+        <path d="M5 7V5a3 3 0 0 1 6 0v2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+      </svg>
+      Password manager
+    </a>
 
   </div>
 
