@@ -1,5 +1,6 @@
 package com.ftn.bseppki.controller;
 
+import com.ftn.bseppki.dto.CertificateResponse;
 import com.ftn.bseppki.dto.CreateCsrRequestDTO;
 import com.ftn.bseppki.dto.CsrResponseDTO;
 import com.ftn.bseppki.dto.RejectCsrRequestDTO;
@@ -33,6 +34,13 @@ public class CertificateSigningRequestController {
     public ResponseEntity<List<CsrResponseDTO>> getMyCsrRequests(Authentication authentication) {
         return ResponseEntity.ok(
                 csrService.getMyCsrRequests(authentication.getName())
+        );
+    }
+
+    @GetMapping("/issuers")
+    public ResponseEntity<List<CertificateResponse>> getAvailableIssuers(Authentication authentication) {
+        return ResponseEntity.ok(
+                csrService.getAvailableIssuersForCsr(authentication.getName())
         );
     }
 

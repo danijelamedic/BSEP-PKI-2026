@@ -25,6 +25,7 @@ export class DashboardComponent implements OnInit {
   certificates: CertificateResponse[] = [];
   issuerCertificates: CertificateResponse[] = [];
   selectedCertificate: CertificateResponse | null = null;
+  selectedCertificateDetails: CertificateResponse | null = null;
   loadingCerts = false;
   certError = '';
 
@@ -73,11 +74,14 @@ export class DashboardComponent implements OnInit {
   caRequestError = '';
   caRequestSuccess = '';
 
-  readonly availableKeyUsages = [
-    { value: 'DIGITAL_SIGNATURE', label: 'Digital Signature' },
-    { value: 'KEY_ENCIPHERMENT', label: 'Key Encipherment' },
+  readonly caKeyUsages = [
     { value: 'KEY_CERT_SIGN', label: 'Key Cert Sign' },
     { value: 'CRL_SIGN', label: 'CRL Sign' }
+  ];
+
+  readonly endEntityKeyUsages = [
+    { value: 'DIGITAL_SIGNATURE', label: 'Digital Signature' },
+    { value: 'KEY_ENCIPHERMENT', label: 'Key Encipherment' }
   ];
 
   get totalCerts(): number { return this.certificates.length; }
@@ -356,16 +360,28 @@ export class DashboardComponent implements OnInit {
 
   selectCertificate(certificate: CertificateResponse): void {
     this.selectedCertificate = certificate;
+    this.selectedCertificateDetails = null;
+    this.certService.getCertificateBySerial(certificate.serialNumber).subscribe({
+      next: (details) => {
+        if (this.selectedCertificate?.serialNumber === details.serialNumber) {
+          this.selectedCertificateDetails = details;
+        }
+      },
+      error: () => {
+        this.selectedCertificateDetails = certificate;
+      }
+    });
   }
 
   private syncSelectedCertificate(): void {
     if (this.certificates.length === 0) {
       this.selectedCertificate = null;
+      this.selectedCertificateDetails = null;
       return;
     }
 
     if (!this.selectedCertificate) {
-      this.selectedCertificate = this.certificates[0];
+      this.selectCertificate(this.certificates[0]);
       return;
     }
 
@@ -373,6 +389,37 @@ export class DashboardComponent implements OnInit {
       certificate => certificate.serialNumber === this.selectedCertificate?.serialNumber
     );
 
-    this.selectedCertificate = updatedSelection ?? this.certificates[0];
+    this.selectCertificate(updatedSelection ?? this.certificates[0]);
+  }
+
+  ownerLabel(certificate: CertificateResponse): string {
+    const fullName = [certificate.ownerFirstName, certificate.ownerLastName].filter(Boolean).join(' ').trim();
+    if (fullName && certificate.ownerEmail) {
+      return `${fullName} · ${certificate.ownerEmail}`;
+    }
+    return fullName || certificate.ownerEmail || 'Nije dostupno';
+  }
+
+  keyUsageLabel(value: string): string {
+    const labels: Record<string, string> = {
+      DIGITAL_SIGNATURE: 'Digital Signature',
+      KEY_ENCIPHERMENT: 'Key Encipherment',
+      KEY_CERT_SIGN: 'Key Cert Sign',
+      CRL_SIGN: 'CRL Sign'
+    };
+    return labels[value] ?? value;
+  }
+
+  ownerName(certificate: CertificateResponse): string {
+    const fullName = [certificate.ownerFirstName, certificate.ownerLastName].filter(Boolean).join(' ').trim();
+    return fullName || 'Nije dostupno';
+  }
+
+  formatKeyUsages(keyUsages?: string[]): string {
+    return keyUsages?.length ? keyUsages.map(value => this.keyUsageLabel(value)).join(', ') : 'Nije definisano';
+  }
+
+  formatChainPath(chainPath?: string[]): string {
+    return chainPath?.length ? chainPath.join(' -> ') : 'Nije dostupno';
   }
 }

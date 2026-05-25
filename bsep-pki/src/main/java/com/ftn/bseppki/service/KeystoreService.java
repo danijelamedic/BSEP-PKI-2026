@@ -53,7 +53,9 @@ public class KeystoreService {
     public void saveToKeystoreWithChain(String alias, PrivateKey privateKey,
                                         X509Certificate[] chain, String password) throws Exception {
         java.io.File dir = new java.io.File(keystorePath);
-        if (!dir.exists()) dir.mkdirs();
+        if (!dir.exists()) {
+            dir.mkdirs();
+        }
 
         String keystoreFile = keystorePath + alias + ".p12";
         KeyStore ks = KeyStore.getInstance("PKCS12", "BC");
@@ -67,7 +69,9 @@ public class KeystoreService {
 
     public void saveEndEntityToKeystore(String alias, X509Certificate cert, String password) throws Exception {
         java.io.File dir = new java.io.File(keystorePath);
-        if (!dir.exists()) dir.mkdirs();
+        if (!dir.exists()) {
+            dir.mkdirs();
+        }
 
         String keystoreFile = keystorePath + alias + ".p12";
         KeyStore ks = KeyStore.getInstance("PKCS12", "BC");
@@ -90,18 +94,7 @@ public class KeystoreService {
 
     public byte[] loadCertificateBytesFromKeystore(String alias) {
         try {
-            String keystoreFile = keystorePath + alias + ".p12";
-
-            KeystorePassword kp = keystorePasswordRepository.findByKeystoreAlias(alias)
-                    .orElseThrow(() -> new RuntimeException("Lozinka za keystore nije pronađena"));
-            String password = keystorePasswordService.decryptPassword(kp.getEncryptedPassword());
-
-            KeyStore ks = KeyStore.getInstance("PKCS12", "BC");
-            try (java.io.FileInputStream fis = new java.io.FileInputStream(keystoreFile)) {
-                ks.load(fis, password.toCharArray());
-            }
-
-            java.security.cert.Certificate cert = ks.getCertificate(alias);
+            java.security.cert.Certificate cert = loadCertificate(alias);
             byte[] encoded = cert.getEncoded();
 
             String pem = "-----BEGIN CERTIFICATE-----\n" +
@@ -113,13 +106,21 @@ public class KeystoreService {
         }
     }
 
+    public X509Certificate loadX509Certificate(String alias) {
+        try {
+            return (X509Certificate) loadCertificate(alias);
+        } catch (Exception e) {
+            throw new RuntimeException("Greška pri učitavanju X509 sertifikata iz keystore-a", e);
+        }
+    }
+
     public CertificateService.IssuerKeyMaterial loadIssuerKeyMaterial(Certificate certificate) {
         try {
             String alias = certificate.getKeystoreAlias();
 
             KeystorePassword kp = keystorePasswordRepository.findByKeystoreAlias(alias)
                     .orElseThrow(() -> new RuntimeException("Lozinka za keystore nije pronađena"));
-            String password = keystorePasswordService.decryptPassword(kp.getEncryptedPassword());
+            String password = keystorePasswordService.decryptPasswordForOwner(kp.getEncryptedPassword(), kp.getOwner());
 
             KeyStore ks = loadKeystore(alias, password);
             PrivateKey privateKey = (PrivateKey) ks.getKey(alias, password.toCharArray());
@@ -135,7 +136,7 @@ public class KeystoreService {
         try {
             String alias = "ee-" + UUID.randomUUID().toString().substring(0, 8);
             String password = keystorePasswordService.generateRandomPassword();
-            String encryptedPassword = keystorePasswordService.encryptPassword(password);
+            String encryptedPassword = keystorePasswordService.encryptPasswordForOwner(password, owner);
 
             java.io.File dir = new java.io.File(keystorePath);
             if (!dir.exists()) {
@@ -162,5 +163,43 @@ public class KeystoreService {
         } catch (Exception e) {
             throw new RuntimeException("Greška pri čuvanju EE sertifikata u keystore", e);
         }
+    }
+
+    public X509Certificate[] loadCertificateChain(String alias, String password) {
+        try {
+            KeyStore ks = loadKeystore(alias, password);
+            java.security.cert.Certificate[] chain = ks.getCertificateChain(alias);
+
+            if (chain == null || chain.length == 0) {
+                java.security.cert.Certificate certificate = ks.getCertificate(alias);
+                if (certificate == null) {
+                    throw new RuntimeException("Lanac sertifikata nije pronađen u keystore-u");
+                }
+                return new X509Certificate[]{(X509Certificate) certificate};
+            }
+
+            X509Certificate[] x509Chain = new X509Certificate[chain.length];
+            for (int i = 0; i < chain.length; i++) {
+                x509Chain[i] = (X509Certificate) chain[i];
+            }
+            return x509Chain;
+        } catch (Exception e) {
+            throw new RuntimeException("Greška pri učitavanju lanca sertifikata iz keystore-a", e);
+        }
+    }
+
+    private java.security.cert.Certificate loadCertificate(String alias) throws Exception {
+        String keystoreFile = keystorePath + alias + ".p12";
+
+        KeystorePassword kp = keystorePasswordRepository.findByKeystoreAlias(alias)
+                .orElseThrow(() -> new RuntimeException("Lozinka za keystore nije pronađena"));
+        String password = keystorePasswordService.decryptPasswordForOwner(kp.getEncryptedPassword(), kp.getOwner());
+
+        KeyStore ks = KeyStore.getInstance("PKCS12", "BC");
+        try (java.io.FileInputStream fis = new java.io.FileInputStream(keystoreFile)) {
+            ks.load(fis, password.toCharArray());
+        }
+
+        return ks.getCertificate(alias);
     }
 }

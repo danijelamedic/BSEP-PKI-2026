@@ -38,15 +38,14 @@ public class CertificateController {
     }
 
     @GetMapping("/issuers")
-    public ResponseEntity<List<CertificateResponse>> getAvailableIssuers() {
-        return ResponseEntity.ok(
-                certificateService.getAllCertificates()
-                        .stream()
-                        .filter(cert -> !cert.isRevoked())
-                        .filter(cert -> cert.getCertType().equals("ROOT")
-                                || cert.getCertType().equals("INTERMEDIATE"))
-                        .toList()
-        );
+    public ResponseEntity<List<CertificateResponse>> getAvailableIssuers(Authentication authentication) {
+        return ResponseEntity.ok(certificateService.getAvailableIssuers(authentication.getName()));
+    }
+
+    @GetMapping("/{serialNumber}")
+    public ResponseEntity<CertificateResponse> getCertificateBySerial(@PathVariable String serialNumber,
+                                                                      Authentication authentication) {
+        return ResponseEntity.ok(certificateService.getCertificateDetails(serialNumber, authentication.getName()));
     }
 
     @GetMapping("/{serialNumber}/download")
@@ -61,8 +60,8 @@ public class CertificateController {
     }
 
     @GetMapping
-    public ResponseEntity<List<CertificateResponse>> getAllCertificates() {
-        return ResponseEntity.ok(certificateService.getAllCertificates());
+    public ResponseEntity<List<CertificateResponse>> getAllCertificates(Authentication authentication) {
+        return ResponseEntity.ok(certificateService.getAllCertificates(authentication.getName()));
     }
 
     @PostMapping("/intermediate")

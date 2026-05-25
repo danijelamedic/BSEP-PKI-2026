@@ -39,6 +39,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/certificates/intermediate").hasAnyRole("ADMIN", "CA_USER")
                         .requestMatchers("/api/certificates/end-entity").hasAnyRole("ADMIN", "CA_USER")
                         .requestMatchers("/api/certificates/my").authenticated()
+                        .requestMatchers("/api/certificates/issuers").hasAnyRole("ADMIN", "CA_USER")
+                        .requestMatchers("/api/csr/issuers").authenticated()
                         .requestMatchers("/api/certificates/*/download").authenticated()
                         .requestMatchers("/api/certificates").hasAnyRole("ADMIN", "CA_USER")
                         .requestMatchers("/api/password-manager/**").authenticated()

@@ -6,7 +6,6 @@ import {
 } from './csr.service';
 
 import {
-  CertificateService,
   CertificateResponse
 } from '../dashboard/certificate.service';
 
@@ -36,7 +35,6 @@ export class CsrComponent implements OnInit {
 
   constructor(
     private csrService: CsrService,
-    private certificateService: CertificateService,
     public authService: AuthService
   ) {}
 
@@ -46,7 +44,7 @@ export class CsrComponent implements OnInit {
   }
 
   loadIssuers(): void {
-    this.certificateService.getAvailableIssuers().subscribe({
+    this.csrService.getAvailableIssuers().subscribe({
       next: (certificates) => {
         this.availableIssuers = certificates;
       },
