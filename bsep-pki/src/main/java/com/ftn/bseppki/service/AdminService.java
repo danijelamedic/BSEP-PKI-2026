@@ -16,6 +16,7 @@ public class AdminService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final EmailService emailService;
+    private final KeystorePasswordService keystorePasswordService;
 
     private static final String CHARSET =
             "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%";
@@ -37,6 +38,7 @@ public class AdminService {
         user.setActive(true);
         user.setMustChangePassword(true);
         userRepository.save(user);
+        keystorePasswordService.ensureUserKeystoreKey(user);
 
         emailService.sendCaUserWelcomeEmail(user.getEmail(), rawPassword);
     }

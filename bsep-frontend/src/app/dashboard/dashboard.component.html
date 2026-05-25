@@ -1,4 +1,4 @@
-<div class="pki-shell">
+﻿<div class="pki-shell">
 
   <aside class="sidebar">
     <div class="sidebar-logo">
@@ -251,7 +251,7 @@
               <div class="form-group">
                 <label>Key usage</label>
                 <div class="checkbox-group">
-                  <label class="checkbox-item" *ngFor="let ku of availableKeyUsages">
+                  <label class="checkbox-item" *ngFor="let ku of caKeyUsages">
                     <input type="checkbox"
                            [checked]="isCaKeyUsageSelected('intermediate', ku.value)"
                            (change)="toggleCaKeyUsage('intermediate', ku.value, $event)" />
@@ -317,7 +317,7 @@
               <div class="form-group">
                 <label>Key usage</label>
                 <div class="checkbox-group">
-                  <label class="checkbox-item" *ngFor="let ku of availableKeyUsages">
+                  <label class="checkbox-item" *ngFor="let ku of endEntityKeyUsages">
                     <input type="checkbox"
                            [checked]="isCaKeyUsageSelected('endEntity', ku.value)"
                            (change)="toggleCaKeyUsage('endEntity', ku.value, $event)" />
@@ -406,7 +406,7 @@
             </table>
           </div>
 
-          <div class="certificate-details" *ngIf="selectedCertificate as selected">
+          <div class="certificate-details" *ngIf="(selectedCertificateDetails || selectedCertificate) as selected">
             <div class="details-header">
               <div>
                 <h2>{{ selected.commonName }}</h2>
@@ -425,37 +425,95 @@
             </div>
 
             <div class="details-grid">
-              <div class="detail-item">
-                <span>Tip</span>
-                <strong>{{ certTypeLabel(selected.certType) }}</strong>
+              <div class="detail-col">
+                <div class="detail-item">
+                  <span>Tip</span>
+                  <span class="type-badge"
+                        [ngClass]="{
+                          'type-badge--root': selected.certType === 'ROOT',
+                          'type-badge--intermediate': selected.certType === 'INTERMEDIATE',
+                          'type-badge--end-entity': selected.certType === 'END_ENTITY',
+                          'type-badge--default': !['ROOT', 'INTERMEDIATE', 'END_ENTITY'].includes(selected.certType)
+                        }">{{ certTypeLabel(selected.certType) }}</span>
+                </div>
+                <div class="detail-item">
+                  <span>Status</span>
+                  <span class="status-badge" [class.revoked]="selected.revoked">
+                    {{ selected.revoked ? 'Povučen' : 'Aktivan' }}
+                  </span>
+                </div>
+                <div class="detail-item">
+                  <span>Naziv sertifikata</span>
+                  <strong>{{ selected.commonName }}</strong>
+                </div>
+                <div class="detail-item">
+                  <span>Serijski broj</span>
+                  <strong class="mono">{{ selected.serialNumber }}</strong>
+                </div>
+                <div class="detail-item">
+                  <span>Organizacija</span>
+                  <strong>{{ selected.organization }}</strong>
+                </div>
+                <div class="detail-item" *ngIf="selected.organizationalUnit">
+                  <span>Organizaciona jedinica</span>
+                  <strong>{{ selected.organizationalUnit }}</strong>
+                </div>
+                <div class="detail-item" *ngIf="selected.country">
+                  <span>Država</span>
+                  <strong>{{ selected.country }}</strong>
+                </div>
               </div>
-              <div class="detail-item">
-                <span>Status</span>
-                <strong>{{ selected.revoked ? 'Povucen' : 'Aktivan' }}</strong>
+              <div class="detail-col">
+                <div class="detail-item">
+                  <span>Vlasnik</span>
+                  <strong>{{ ownerName(selected) }}</strong>
+                </div>
+                <div class="detail-item" *ngIf="selected.ownerEmail">
+                  <span>Email vlasnika</span>
+                  <strong>{{ selected.ownerEmail }}</strong>
+                </div>
+                <div class="detail-item" *ngIf="selected.ownerOrganization">
+                  <span>Organizacija vlasnika</span>
+                  <strong>{{ selected.ownerOrganization }}</strong>
+                </div>
+                <div class="detail-item">
+                  <span>Izdavalac</span>
+                  <strong>{{ selected.issuerCommonName || getIssuerName(selected.issuerSerialNumber) }}</strong>
+                </div>
+                <div class="detail-item">
+                  <span>Serijski broj izdavaoca</span>
+                  <strong class="mono">{{ selected.issuerSerialNumber }}</strong>
+                </div>
+                <div class="detail-item">
+                  <span>Lanac</span>
+                  <strong>{{ formatChainPath(selected.chainPath) }}</strong>
+                </div>
               </div>
-              <div class="detail-item">
-                <span>Subject</span>
-                <strong>{{ selected.commonName }} / {{ selected.organization }}</strong>
-              </div>
-              <div class="detail-item">
-                <span>Issuer</span>
-                <strong>{{ getIssuerName(selected.issuerSerialNumber) }}</strong>
-              </div>
-              <div class="detail-item">
-                <span>Serijski broj</span>
-                <strong class="mono">{{ selected.serialNumber }}</strong>
-              </div>
-              <div class="detail-item">
-                <span>Period važenja</span>
-                <strong>{{ formatDate(selected.validFrom) }} - {{ formatDate(selected.validTo) }}</strong>
-              </div>
-              <div class="detail-item">
-                <span>Keystore alias</span>
-                <strong class="mono">{{ selected.keystoreAlias }}</strong>
-              </div>
-              <div class="detail-item">
-                <span>Kreiran</span>
-                <strong>{{ formatDateTime(selected.createdAt) }}</strong>
+              <div class="detail-col">
+                <div class="detail-item">
+                  <span>Period važenja</span>
+                  <strong>{{ formatDate(selected.validFrom) }} - {{ formatDate(selected.validTo) }}</strong>
+                </div>
+                <div class="detail-item">
+                  <span>Keystore alias</span>
+                  <strong class="mono">{{ selected.keystoreAlias }}</strong>
+                </div>
+                <div class="detail-item">
+                  <span>Privatni ključ sačuvan</span>
+                  <strong>{{ selected.privateKeyStored ? 'Da' : 'Ne' }}</strong>
+                </div>
+                <div class="detail-item">
+                  <span>Key Usage</span>
+                  <strong>{{ formatKeyUsages(selected.keyUsages) }}</strong>
+                </div>
+                <div class="detail-item">
+                  <span>Subject Key Identifier</span>
+                  <strong>{{ selected.subjectKeyIdentifier ? 'Da' : 'Ne' }}</strong>
+                </div>
+                <div class="detail-item">
+                  <span>Authority Key Identifier</span>
+                  <strong>{{ selected.authorityKeyIdentifier ? 'Da' : 'Ne' }}</strong>
+                </div>
               </div>
             </div>
           </div>
@@ -500,3 +558,6 @@
   </div>
 
 </div>
+
+
+

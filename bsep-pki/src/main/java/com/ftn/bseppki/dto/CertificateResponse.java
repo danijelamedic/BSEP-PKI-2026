@@ -3,6 +3,7 @@ package com.ftn.bseppki.dto;
 import lombok.Data;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Data
 public class CertificateResponse {
@@ -17,4 +18,16 @@ public class CertificateResponse {
     private boolean revoked;
     private String keystoreAlias;
     private LocalDateTime createdAt;
+    private String organizationalUnit;
+    private String country;
+    private String issuerCommonName;
+    private String ownerEmail;
+    private String ownerFirstName;
+    private String ownerLastName;
+    private String ownerOrganization;
+    private List<String> keyUsages;
+    private boolean subjectKeyIdentifier;
+    private boolean authorityKeyIdentifier;
+    private boolean privateKeyStored;
+    private List<String> chainPath;
 }

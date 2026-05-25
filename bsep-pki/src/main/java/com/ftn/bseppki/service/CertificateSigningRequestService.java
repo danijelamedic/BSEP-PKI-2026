@@ -1,5 +1,6 @@
 package com.ftn.bseppki.service;
 
+import com.ftn.bseppki.dto.CertificateResponse;
 import com.ftn.bseppki.dto.CreateCsrRequestDTO;
 import com.ftn.bseppki.dto.CsrResponseDTO;
 import com.ftn.bseppki.model.Certificate;
@@ -131,6 +132,22 @@ public class CertificateSigningRequestService {
         return response;
     }
 
+    private CertificateResponse toCertificateResponse(Certificate certificate) {
+        CertificateResponse response = new CertificateResponse();
+        response.setId(certificate.getId());
+        response.setSerialNumber(certificate.getSerialNumber());
+        response.setCommonName(certificate.getCommonName());
+        response.setOrganization(certificate.getOrganization());
+        response.setIssuerSerialNumber(certificate.getIssuerSerialNumber());
+        response.setCertType(certificate.getCertType());
+        response.setValidFrom(certificate.getValidFrom());
+        response.setValidTo(certificate.getValidTo());
+        response.setRevoked(certificate.isRevoked());
+        response.setKeystoreAlias(certificate.getKeystoreAlias());
+        response.setCreatedAt(certificate.getCreatedAt());
+        return response;
+    }
+
     @Transactional(readOnly = true)
     public List<CsrResponseDTO> getMyCsrRequests(String userEmail) {
         User user = userRepository.findByEmail(userEmail)
@@ -139,6 +156,20 @@ public class CertificateSigningRequestService {
         return csrRepository.findByRequestedBy(user)
                 .stream()
                 .map(this::toResponse)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<CertificateResponse> getAvailableIssuersForCsr(String userEmail) {
+        userRepository.findByEmail(userEmail)
+                .orElseThrow(() -> new RuntimeException("Korisnik nije pronađen"));
+
+        return certificateRepository.findAll().stream()
+                .filter(certificate -> !certificate.isRevoked())
+                .filter(certificate -> certificate.getValidTo().isAfter(LocalDateTime.now()))
+                .filter(certificate -> "ROOT".equals(certificate.getCertType())
+                        || "INTERMEDIATE".equals(certificate.getCertType()))
+                .map(this::toCertificateResponse)
                 .toList();
     }
 

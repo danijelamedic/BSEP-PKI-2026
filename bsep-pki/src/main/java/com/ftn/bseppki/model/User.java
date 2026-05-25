@@ -40,6 +40,9 @@ public class User {
     @Column(name = "must_change_password")
     private boolean mustChangePassword = false;
 
+    @Column(name = "encrypted_keystore_key", columnDefinition = "TEXT")
+    private String encryptedKeystoreKey;
+
     @Column(name = "reset_password_token", length = 255)
     private String resetPasswordToken;
 

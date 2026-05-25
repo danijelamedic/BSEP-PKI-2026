@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
+import { CertificateResponse } from '../dashboard/certificate.service';
 
 export type CsrStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
 
@@ -52,6 +53,12 @@ export class CsrService {
 
   getMyCsrs(): Observable<CsrResponse[]> {
     return this.http.get<CsrResponse[]>(`${this.api}/my`, {
+      headers: this.buildAuthHeaders()
+    });
+  }
+
+  getAvailableIssuers(): Observable<CertificateResponse[]> {
+    return this.http.get<CertificateResponse[]>(`${this.api}/issuers`, {
       headers: this.buildAuthHeaders()
     });
   }

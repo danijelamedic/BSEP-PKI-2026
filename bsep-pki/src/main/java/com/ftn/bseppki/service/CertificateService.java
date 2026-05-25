@@ -18,8 +18,8 @@ import org.bouncycastle.asn1.x509.BasicConstraints;
 import org.bouncycastle.asn1.x509.Extension;
 import org.bouncycastle.asn1.x509.KeyUsage;
 import org.bouncycastle.cert.X509v3CertificateBuilder;
-import org.bouncycastle.cert.jcajce.JcaX509ExtensionUtils;
 import org.bouncycastle.cert.jcajce.JcaX509CertificateConverter;
+import org.bouncycastle.cert.jcajce.JcaX509ExtensionUtils;
 import org.bouncycastle.cert.jcajce.JcaX509v3CertificateBuilder;
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.bouncycastle.operator.ContentSigner;
@@ -27,6 +27,8 @@ import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import javax.naming.ldap.LdapName;
+import javax.naming.ldap.Rdn;
 import java.math.BigInteger;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
@@ -37,11 +39,15 @@ import java.security.Security;
 import java.security.cert.X509Certificate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -82,7 +88,7 @@ public class CertificateService {
                     request.isSubjectKeyIdentifier(), request.isAuthorityKeyIdentifier());
             String alias = "root-" + UUID.randomUUID().toString().substring(0, 8);
             String keystorePassword = keystorePasswordService.generateRandomPassword();
-            String encryptedPassword = keystorePasswordService.encryptPassword(keystorePassword);
+            String encryptedPassword = keystorePasswordService.encryptPasswordForOwner(keystorePassword, owner);
 
             keystoreService.saveToKeystore(alias, keyPair.getPrivate(), cert, keystorePassword);
 
@@ -104,7 +110,7 @@ public class CertificateService {
             CreateIntermediateCertificateRequest request, String adminEmail) {
         try {
             validateAdminOrCaUser(adminEmail);
-            User owner = resolveOwner(adminEmail, request.getCaUserEmail());
+            User owner = resolveOwner(adminEmail, request.getOwnerEmail());
 
             Certificate issuerEntity = certificateRepository
                     .findBySerialNumber(request.getIssuerSerialNumber())
@@ -115,7 +121,10 @@ public class CertificateService {
             String issuerAlias = issuerEntity.getKeystoreAlias();
             KeystorePassword issuerKp = keystorePasswordRepository.findByKeystoreAlias(issuerAlias)
                     .orElseThrow(() -> new RuntimeException("Lozinka za issuer keystore nije pronađena"));
-            String issuerPassword = keystorePasswordService.decryptPassword(issuerKp.getEncryptedPassword());
+            String issuerPassword = keystorePasswordService.decryptPasswordForOwner(
+                    issuerKp.getEncryptedPassword(),
+                    issuerKp.getOwner()
+            );
 
             KeyStore issuerKs = keystoreService.loadKeystore(issuerAlias, issuerPassword);
             PrivateKey issuerPrivateKey = (PrivateKey) issuerKs.getKey(issuerAlias, issuerPassword.toCharArray());
@@ -138,10 +147,13 @@ public class CertificateService {
 
             String alias = "intermediate-" + UUID.randomUUID().toString().substring(0, 8);
             String keystorePassword = keystorePasswordService.generateRandomPassword();
-            String encryptedPassword = keystorePasswordService.encryptPassword(keystorePassword);
+            String encryptedPassword = keystorePasswordService.encryptPasswordForOwner(keystorePassword, owner);
+            X509Certificate[] issuerChain = keystoreService.loadCertificateChain(issuerAlias, issuerPassword);
+            X509Certificate[] fullChain = new X509Certificate[issuerChain.length + 1];
+            fullChain[0] = newCert;
+            System.arraycopy(issuerChain, 0, fullChain, 1, issuerChain.length);
 
-            keystoreService.saveToKeystoreWithChain(alias, keyPair.getPrivate(),
-                    new X509Certificate[]{newCert, issuerCert}, keystorePassword);
+            keystoreService.saveToKeystoreWithChain(alias, keyPair.getPrivate(), fullChain, keystorePassword);
 
             Certificate savedCert = certificateRepository.save(
                     buildCertificateEntityGeneric(
@@ -163,7 +175,7 @@ public class CertificateService {
             CreateEndEntityCertificateRequest request, String adminEmail) {
         try {
             validateAdminOrCaUser(adminEmail);
-            User owner = resolveOwner(adminEmail, request.getCaUserEmail());
+            User owner = resolveOwner(adminEmail, request.getOwnerEmail());
 
             Certificate issuerEntity = certificateRepository
                     .findBySerialNumber(request.getIssuerSerialNumber())
@@ -174,7 +186,10 @@ public class CertificateService {
             String issuerAlias = issuerEntity.getKeystoreAlias();
             KeystorePassword issuerKp = keystorePasswordRepository.findByKeystoreAlias(issuerAlias)
                     .orElseThrow(() -> new RuntimeException("Lozinka za issuer keystore nije pronađena"));
-            String issuerPassword = keystorePasswordService.decryptPassword(issuerKp.getEncryptedPassword());
+            String issuerPassword = keystorePasswordService.decryptPasswordForOwner(
+                    issuerKp.getEncryptedPassword(),
+                    issuerKp.getOwner()
+            );
 
             KeyStore issuerKs = keystoreService.loadKeystore(issuerAlias, issuerPassword);
             PrivateKey issuerPrivateKey = (PrivateKey) issuerKs.getKey(issuerAlias, issuerPassword.toCharArray());
@@ -197,7 +212,7 @@ public class CertificateService {
 
             String alias = "ee-" + UUID.randomUUID().toString().substring(0, 8);
             String keystorePassword = keystorePasswordService.generateRandomPassword();
-            String encryptedPassword = keystorePasswordService.encryptPassword(keystorePassword);
+            String encryptedPassword = keystorePasswordService.encryptPasswordForOwner(keystorePassword, owner);
 
             keystoreService.saveEndEntityToKeystore(alias, newCert, keystorePassword);
 
@@ -216,17 +231,91 @@ public class CertificateService {
         }
     }
 
-    private User resolveOwner(String adminEmail, String caUserEmail) {
-        if (caUserEmail != null && !caUserEmail.isBlank()) {
-            User caUser = userRepository.findByEmail(caUserEmail)
-                    .orElseThrow(() -> new RuntimeException("CA korisnik nije pronađen"));
-            if (caUser.getRole() != User.Role.CA_USER) {
-                throw new RuntimeException("Korisnik nije CA korisnik");
-            }
-            return caUser;
+    public List<CertificateResponse> getCertificatesForUser(String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("Korisnik nije pronađen"));
+
+        return getVisibleCertificates(user).stream()
+                .map(this::toCertificateResponse)
+                .toList();
+    }
+
+    public List<CertificateResponse> getAllCertificates(String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("Korisnik nije pronađen"));
+
+        return getVisibleCertificates(user).stream()
+                .map(this::toCertificateResponse)
+                .toList();
+    }
+
+    public List<CertificateResponse> getAvailableIssuers(String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("Korisnik nije pronađen"));
+
+        if (user.getRole() == User.Role.USER) {
+            throw new RuntimeException("Obični korisnik nema pristup issuer sertifikatima");
         }
-        return userRepository.findByEmail(adminEmail)
-                .orElseThrow(() -> new RuntimeException("Admin nije pronađen"));
+
+        return getVisibleCertificates(user).stream()
+                .filter(cert -> !cert.isRevoked())
+                .filter(cert -> cert.getValidTo().isAfter(LocalDateTime.now()))
+                .filter(cert -> "ROOT".equals(cert.getCertType()) || "INTERMEDIATE".equals(cert.getCertType()))
+                .map(this::toCertificateResponse)
+                .toList();
+    }
+
+    public CertificateResponse getCertificateDetails(String serialNumber, String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("Korisnik nije pronađen"));
+        Certificate certificate = certificateRepository.findBySerialNumber(serialNumber)
+                .orElseThrow(() -> new RuntimeException("Sertifikat nije pronađen"));
+
+        if (!canUserAccessCertificate(user, certificate)) {
+            throw new RuntimeException("Nemate pravo pristupa traženom sertifikatu");
+        }
+
+        return toDetailedCertificateResponse(certificate);
+    }
+
+    public byte[] downloadCertificate(String serialNumber, String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("Korisnik nije pronađen"));
+        Certificate cert = certificateRepository.findBySerialNumber(serialNumber)
+                .orElseThrow(() -> new RuntimeException("Sertifikat nije pronađen"));
+
+        if (!canUserAccessCertificate(user, cert)) {
+            throw new RuntimeException("Nemate pravo pristupa traženom sertifikatu");
+        }
+
+        return keystoreService.loadCertificateBytesFromKeystore(cert.getKeystoreAlias());
+    }
+
+    public IssuerKeyMaterial loadIssuerKeyMaterial(Certificate certificate) {
+        return keystoreService.loadIssuerKeyMaterial(certificate);
+    }
+
+    public record IssuerKeyMaterial(
+            PrivateKey privateKey,
+            X509Certificate certificate
+    ) {
+    }
+
+    public String saveTrustedCertificateToKeystore(X509Certificate cert, User owner) {
+        return keystoreService.saveTrustedCertificateToKeystore(cert, owner);
+    }
+
+    private User resolveOwner(String currentUserEmail, String ownerEmail) {
+        if (ownerEmail != null && !ownerEmail.isBlank()) {
+            User owner = userRepository.findByEmail(ownerEmail)
+                    .orElseThrow(() -> new RuntimeException("Vlasnik sertifikata nije pronađen"));
+            if (owner.getRole() != User.Role.ADMIN && owner.getRole() != User.Role.CA_USER) {
+                throw new RuntimeException("Vlasnik sertifikata mora biti admin ili CA korisnik");
+            }
+            return owner;
+        }
+        return userRepository.findByEmail(currentUserEmail)
+                .orElseThrow(() -> new RuntimeException("Korisnik nije pronađen"));
     }
 
     private User validateAdmin(String adminEmail) {
@@ -470,9 +559,9 @@ public class CertificateService {
         return certificate;
     }
 
-    private KeystorePassword buildKeystorePasswordEntity(User admin, String alias, String encryptedPassword) {
+    private KeystorePassword buildKeystorePasswordEntity(User owner, String alias, String encryptedPassword) {
         KeystorePassword keystorePassword = new KeystorePassword();
-        keystorePassword.setOwner(admin);
+        keystorePassword.setOwner(owner);
         keystorePassword.setKeystoreAlias(alias);
         keystorePassword.setEncryptedPassword(encryptedPassword);
         return keystorePassword;
@@ -498,65 +587,185 @@ public class CertificateService {
         return response;
     }
 
-    public List<CertificateResponse> getCertificatesForUser(String email) {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("Korisnik nije pronađen"));
+    private CertificateResponse toDetailedCertificateResponse(Certificate certificate) {
+        CertificateResponse response = toCertificateResponse(certificate);
+        X509Certificate x509Certificate = keystoreService.loadX509Certificate(certificate.getKeystoreAlias());
 
-        if (user.getRole() == User.Role.ADMIN) {
-            return certificateRepository.findAll().stream()
-                    .map(this::toCertificateResponse)
-                    .toList();
-        }
+        response.setOrganizationalUnit(readX500Attribute(x509Certificate.getSubjectX500Principal().getName(), "OU"));
+        response.setCountry(readX500Attribute(x509Certificate.getSubjectX500Principal().getName(), "C"));
+        response.setIssuerCommonName(resolveIssuerCommonName(certificate, x509Certificate));
+        response.setOwnerEmail(certificate.getOwner() != null ? certificate.getOwner().getEmail() : null);
+        response.setOwnerFirstName(certificate.getOwner() != null ? certificate.getOwner().getFirstName() : null);
+        response.setOwnerLastName(certificate.getOwner() != null ? certificate.getOwner().getLastName() : null);
+        response.setOwnerOrganization(certificate.getOwner() != null ? certificate.getOwner().getOrganization() : null);
+        response.setKeyUsages(extractKeyUsages(x509Certificate));
+        response.setSubjectKeyIdentifier(x509Certificate.getExtensionValue(Extension.subjectKeyIdentifier.getId()) != null);
+        response.setAuthorityKeyIdentifier(x509Certificate.getExtensionValue(Extension.authorityKeyIdentifier.getId()) != null);
+        response.setPrivateKeyStored(!"END_ENTITY".equals(certificate.getCertType()));
+        response.setChainPath(buildChainPath(certificate));
 
-        return certificateRepository.findByOwner(user).stream()
-                .filter(certificate -> user.getRole() != User.Role.USER
-                        || "END_ENTITY".equals(certificate.getCertType()))
-                .map(this::toCertificateResponse)
-                .toList();
+        return response;
     }
 
-    public List<CertificateResponse> getAllCertificates() {
-        return certificateRepository.findAll().stream()
-                .map(this::toCertificateResponse)
-                .toList();
-    }
-
-    public byte[] downloadCertificate(String serialNumber, String email) {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("Korisnik nije pronađen"));
-        Certificate cert = certificateRepository.findBySerialNumber(serialNumber)
-                .orElseThrow(() -> new RuntimeException("Sertifikat nije pronađen"));
+    private List<Certificate> getVisibleCertificates(User user) {
+        List<Certificate> allCertificates = certificateRepository.findAll();
 
         if (user.getRole() == User.Role.ADMIN) {
-            return keystoreService.loadCertificateBytesFromKeystore(cert.getKeystoreAlias());
+            return allCertificates;
         }
 
         if (user.getRole() == User.Role.USER) {
-            if (cert.getOwner() == null || !cert.getOwner().getId().equals(user.getId())
-                    || !"END_ENTITY".equals(cert.getCertType())) {
-                throw new RuntimeException("Nemate pravo pristupa traženom sertifikatu");
+            return allCertificates.stream()
+                    .filter(certificate -> certificate.getOwner() != null)
+                    .filter(certificate -> certificate.getOwner().getId().equals(user.getId()))
+                    .filter(certificate -> "END_ENTITY".equals(certificate.getCertType()))
+                    .toList();
+        }
+
+        Map<String, Certificate> certificatesBySerial = allCertificates.stream()
+                .collect(Collectors.toMap(Certificate::getSerialNumber, current -> current));
+        Set<String> ownedCaSerials = allCertificates.stream()
+                .filter(certificate -> certificate.getOwner() != null)
+                .filter(certificate -> certificate.getOwner().getId().equals(user.getId()))
+                .filter(certificate -> "ROOT".equals(certificate.getCertType())
+                        || "INTERMEDIATE".equals(certificate.getCertType()))
+                .map(Certificate::getSerialNumber)
+                .collect(Collectors.toSet());
+
+        return allCertificates.stream()
+                .filter(certificate -> isInUsersChain(certificate, ownedCaSerials, certificatesBySerial))
+                .toList();
+    }
+
+    private boolean canUserAccessCertificate(User user, Certificate certificate) {
+        if (user.getRole() == User.Role.ADMIN) {
+            return true;
+        }
+
+        if (user.getRole() == User.Role.USER) {
+            return certificate.getOwner() != null
+                    && certificate.getOwner().getId().equals(user.getId())
+                    && "END_ENTITY".equals(certificate.getCertType());
+        }
+
+        List<Certificate> allCertificates = certificateRepository.findAll();
+        Map<String, Certificate> certificatesBySerial = allCertificates.stream()
+                .collect(Collectors.toMap(Certificate::getSerialNumber, current -> current));
+        Set<String> ownedCaSerials = allCertificates.stream()
+                .filter(current -> current.getOwner() != null)
+                .filter(current -> current.getOwner().getId().equals(user.getId()))
+                .filter(current -> "ROOT".equals(current.getCertType())
+                        || "INTERMEDIATE".equals(current.getCertType()))
+                .map(Certificate::getSerialNumber)
+                .collect(Collectors.toSet());
+
+        return isInUsersChain(certificate, ownedCaSerials, certificatesBySerial);
+    }
+
+    private boolean isInUsersChain(Certificate target,
+                                   Set<String> ownedCaSerials,
+                                   Map<String, Certificate> certificatesBySerial) {
+        if (ownedCaSerials.isEmpty()) {
+            return false;
+        }
+
+        Set<String> targetLineage = buildLineage(target, certificatesBySerial);
+        for (String ownedSerial : ownedCaSerials) {
+            if (targetLineage.contains(ownedSerial)) {
+                return true;
             }
-            return keystoreService.loadCertificateBytesFromKeystore(cert.getKeystoreAlias());
+
+            Certificate ownedCertificate = certificatesBySerial.get(ownedSerial);
+            if (ownedCertificate != null) {
+                Set<String> ownedLineage = buildLineage(ownedCertificate, certificatesBySerial);
+                if (ownedLineage.contains(target.getSerialNumber())) {
+                    return true;
+                }
+            }
         }
 
-        if (cert.getOwner() == null || !cert.getOwner().getId().equals(user.getId())) {
-            throw new RuntimeException("Nemate pravo pristupa traženom sertifikatu");
+        return false;
+    }
+
+    private Set<String> buildLineage(Certificate certificate, Map<String, Certificate> certificatesBySerial) {
+        Set<String> lineage = new LinkedHashSet<>();
+        Certificate current = certificate;
+
+        while (current != null && lineage.add(current.getSerialNumber())) {
+            String issuerSerialNumber = current.getIssuerSerialNumber();
+            if (issuerSerialNumber == null || issuerSerialNumber.isBlank()
+                    || issuerSerialNumber.equals(current.getSerialNumber())) {
+                break;
+            }
+            current = certificatesBySerial.get(issuerSerialNumber);
         }
 
-        return keystoreService.loadCertificateBytesFromKeystore(cert.getKeystoreAlias());
+        return lineage;
     }
 
-    public IssuerKeyMaterial loadIssuerKeyMaterial(Certificate certificate) {
-        return keystoreService.loadIssuerKeyMaterial(certificate);
+    private String readX500Attribute(String distinguishedName, String attributeName) {
+        try {
+            LdapName ldapName = new LdapName(distinguishedName);
+            for (Rdn rdn : ldapName.getRdns()) {
+                if (attributeName.equalsIgnoreCase(rdn.getType())) {
+                    Object value = rdn.getValue();
+                    return value != null ? value.toString() : null;
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return null;
     }
 
-    public record IssuerKeyMaterial(
-            PrivateKey privateKey,
-            X509Certificate certificate
-    ) {
+    private String resolveIssuerCommonName(Certificate certificate, X509Certificate x509Certificate) {
+        if (certificate.getIssuerSerialNumber() != null && !certificate.getIssuerSerialNumber().isBlank()) {
+            Certificate issuer = certificateRepository.findBySerialNumber(certificate.getIssuerSerialNumber()).orElse(null);
+            if (issuer != null) {
+                return issuer.getCommonName();
+            }
+        }
+
+        return readX500Attribute(x509Certificate.getIssuerX500Principal().getName(), "CN");
     }
 
-    public String saveTrustedCertificateToKeystore(X509Certificate cert, User owner) {
-        return keystoreService.saveTrustedCertificateToKeystore(cert, owner);
+    private List<String> extractKeyUsages(X509Certificate certificate) {
+        boolean[] flags = certificate.getKeyUsage();
+        if (flags == null) {
+            return List.of();
+        }
+
+        List<String> values = new ArrayList<>();
+        if (flags.length > 0 && flags[0]) {
+            values.add("DIGITAL_SIGNATURE");
+        }
+        if (flags.length > 2 && flags[2]) {
+            values.add("KEY_ENCIPHERMENT");
+        }
+        if (flags.length > 5 && flags[5]) {
+            values.add("KEY_CERT_SIGN");
+        }
+        if (flags.length > 6 && flags[6]) {
+            values.add("CRL_SIGN");
+        }
+        return values;
+    }
+
+    private List<String> buildChainPath(Certificate certificate) {
+        Map<String, Certificate> certificatesBySerial = certificateRepository.findAll().stream()
+                .collect(Collectors.toMap(Certificate::getSerialNumber, current -> current));
+        List<String> chainPath = new ArrayList<>();
+        Certificate current = certificate;
+
+        while (current != null) {
+            chainPath.add(current.getCommonName() + " (" + current.getCertType() + ")");
+            String issuerSerialNumber = current.getIssuerSerialNumber();
+            if (issuerSerialNumber == null || issuerSerialNumber.isBlank()
+                    || issuerSerialNumber.equals(current.getSerialNumber())) {
+                break;
+            }
+            current = certificatesBySerial.get(issuerSerialNumber);
+        }
+
+        return chainPath;
     }
 }

@@ -15,6 +15,18 @@ export interface CertificateResponse {
   revoked: boolean;
   keystoreAlias: string;
   createdAt: string;
+  organizationalUnit?: string | null;
+  country?: string | null;
+  issuerCommonName?: string | null;
+  ownerEmail?: string | null;
+  ownerFirstName?: string | null;
+  ownerLastName?: string | null;
+  ownerOrganization?: string | null;
+  keyUsages?: string[];
+  subjectKeyIdentifier?: boolean;
+  authorityKeyIdentifier?: boolean;
+  privateKeyStored?: boolean;
+  chainPath?: string[];
 }
 
 export interface CreateRootCertificateRequest {
@@ -55,6 +67,7 @@ export interface CreateIntermediateCertificateRequest {
   keyUsages: string[];
   subjectKeyIdentifier: boolean;
   authorityKeyIdentifier: boolean;
+  ownerEmail?: string;
 }
 
 export interface CreateEndEntityCertificateRequest {
@@ -67,6 +80,7 @@ export interface CreateEndEntityCertificateRequest {
   keyUsages: string[];
   subjectKeyIdentifier: boolean;
   authorityKeyIdentifier: boolean;
+  ownerEmail?: string;
 }
 
 @Injectable({ providedIn: 'root' })

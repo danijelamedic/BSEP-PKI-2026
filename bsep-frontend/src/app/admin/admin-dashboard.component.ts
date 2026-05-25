@@ -23,14 +23,20 @@ export class AdminDashboardComponent implements OnInit {
   success = '';
   certificates: CertificateResponse[] = [];
   selectedCertificate: CertificateResponse | null = null;
+  selectedCertificateDetails: CertificateResponse | null = null;
   form: FormGroup;
   intermediateForm: FormGroup;
   endEntityForm: FormGroup;
   caUserForm: FormGroup;
 
-  readonly availableKeyUsages = [
+  readonly caKeyUsages = [
     { value: 'KEY_CERT_SIGN', label: 'Key Cert Sign' },
     { value: 'CRL_SIGN', label: 'CRL Sign' }
+  ];
+
+  readonly endEntityKeyUsages = [
+    { value: 'DIGITAL_SIGNATURE', label: 'Digital Signature' },
+    { value: 'KEY_ENCIPHERMENT', label: 'Key Encipherment' }
   ];
 
   get totalCerts(): number { return this.certificates.length; }
@@ -69,7 +75,7 @@ export class AdminDashboardComponent implements OnInit {
       keyUsages: [[]],
       subjectKeyIdentifier: [false],
       authorityKeyIdentifier: [false],
-      caUserEmail: ['']
+      ownerEmail: ['']
     });
 
     this.endEntityForm = this.fb.group({
@@ -82,7 +88,7 @@ export class AdminDashboardComponent implements OnInit {
       keyUsages: [[]],
       subjectKeyIdentifier: [false],
       authorityKeyIdentifier: [false],
-      caUserEmail: ['']
+      ownerEmail: ['']
     });
 
     this.caUserForm = this.fb.group({
@@ -170,7 +176,7 @@ export class AdminDashboardComponent implements OnInit {
           keyUsages: [],
           subjectKeyIdentifier: false,
           authorityKeyIdentifier: false,
-          caUserEmail: ''
+          ownerEmail: ''
         });
         this.loadCertificates();
         this.isSubmittingIntermediate = false;
@@ -199,7 +205,7 @@ export class AdminDashboardComponent implements OnInit {
           keyUsages: [],
           subjectKeyIdentifier: false,
           authorityKeyIdentifier: false,
-          caUserEmail: ''
+          ownerEmail: ''
         });
         this.loadCertificates();
         this.isSubmittingEndEntity = false;
@@ -319,16 +325,28 @@ export class AdminDashboardComponent implements OnInit {
 
   selectCertificate(certificate: CertificateResponse): void {
     this.selectedCertificate = certificate;
+    this.selectedCertificateDetails = null;
+    this.certificateService.getCertificateBySerial(certificate.serialNumber).subscribe({
+      next: (details) => {
+        if (this.selectedCertificate?.serialNumber === details.serialNumber) {
+          this.selectedCertificateDetails = details;
+        }
+      },
+      error: () => {
+        this.selectedCertificateDetails = certificate;
+      }
+    });
   }
 
   private syncSelectedCertificate(): void {
     if (this.certificates.length === 0) {
       this.selectedCertificate = null;
+      this.selectedCertificateDetails = null;
       return;
     }
 
     if (!this.selectedCertificate) {
-      this.selectedCertificate = this.certificates[0];
+      this.selectCertificate(this.certificates[0]);
       return;
     }
 
@@ -336,7 +354,7 @@ export class AdminDashboardComponent implements OnInit {
       certificate => certificate.serialNumber === this.selectedCertificate?.serialNumber
     );
 
-    this.selectedCertificate = updatedSelection ?? this.certificates[0];
+    this.selectCertificate(updatedSelection ?? this.certificates[0]);
   }
 
   onKeyUsageChange(keyUsage: string, event: Event): void {
@@ -373,6 +391,37 @@ export class AdminDashboardComponent implements OnInit {
     } else {
       this.endEntityForm.patchValue({ keyUsages: currentValues.filter(v => v !== keyUsage) });
     }
+  }
+
+  ownerLabel(certificate: CertificateResponse): string {
+    const fullName = [certificate.ownerFirstName, certificate.ownerLastName].filter(Boolean).join(' ').trim();
+    if (fullName && certificate.ownerEmail) {
+      return `${fullName} · ${certificate.ownerEmail}`;
+    }
+    return fullName || certificate.ownerEmail || 'Nije dostupno';
+  }
+
+  keyUsageLabel(value: string): string {
+    const labels: Record<string, string> = {
+      DIGITAL_SIGNATURE: 'Digital Signature',
+      KEY_ENCIPHERMENT: 'Key Encipherment',
+      KEY_CERT_SIGN: 'Key Cert Sign',
+      CRL_SIGN: 'CRL Sign'
+    };
+    return labels[value] ?? value;
+  }
+
+  ownerName(certificate: CertificateResponse): string {
+    const fullName = [certificate.ownerFirstName, certificate.ownerLastName].filter(Boolean).join(' ').trim();
+    return fullName || 'Nije dostupno';
+  }
+
+  formatKeyUsages(keyUsages?: string[]): string {
+    return keyUsages?.length ? keyUsages.map(value => this.keyUsageLabel(value)).join(', ') : 'Nije definisano';
+  }
+
+  formatChainPath(chainPath?: string[]): string {
+    return chainPath?.length ? chainPath.join(' -> ') : 'Nije dostupno';
   }
 }
 
