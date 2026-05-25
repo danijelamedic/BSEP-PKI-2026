@@ -1,7 +1,13 @@
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from '../auth/auth.service';
-import { CertificateService, CertificateResponse, CreateRootCertificateRequest } from './certificate.service';
+import {
+  CertificateService,
+  CertificateResponse,
+  CreateRootCertificateRequest,
+  CreateIntermediateCertificateRequest,
+  CreateEndEntityCertificateRequest
+} from './certificate.service';
 
 export type UserRole = 'ADMIN' | 'CA_USER' | 'END_USER';
 
@@ -37,6 +43,42 @@ export class DashboardComponent implements OnInit {
     subjectKeyIdentifier: false,
     authorityKeyIdentifier: false
   };
+
+  intermediateForm: CreateIntermediateCertificateRequest = {
+    commonName: '',
+    organization: '',
+    organizationalUnit: '',
+    country: '',
+    validityYears: 1,
+    issuerSerialNumber: '',
+    keyUsages: [],
+    subjectKeyIdentifier: false,
+    authorityKeyIdentifier: false
+  };
+
+  endEntityForm: CreateEndEntityCertificateRequest = {
+    commonName: '',
+    organization: '',
+    organizationalUnit: '',
+    country: '',
+    validityYears: 1,
+    issuerSerialNumber: '',
+    keyUsages: [],
+    subjectKeyIdentifier: false,
+    authorityKeyIdentifier: false
+  };
+
+  creatingIntermediate = false;
+  creatingEndEntity = false;
+  caRequestError = '';
+  caRequestSuccess = '';
+
+  readonly availableKeyUsages = [
+    { value: 'DIGITAL_SIGNATURE', label: 'Digital Signature' },
+    { value: 'KEY_ENCIPHERMENT', label: 'Key Encipherment' },
+    { value: 'KEY_CERT_SIGN', label: 'Key Cert Sign' },
+    { value: 'CRL_SIGN', label: 'CRL Sign' }
+  ];
 
   get totalCerts(): number { return this.certificates.length; }
   get activeCerts(): number { return this.certificates.filter(c => !c.revoked).length; }
@@ -139,11 +181,108 @@ export class DashboardComponent implements OnInit {
         this.syncSelectedCertificate();
         setTimeout(() => this.closeCreateRootModal(), 1800);
       },
-error: (err: any) => {
-          this.creatingRoot = false;
+      error: (err: any) => {
+        this.creatingRoot = false;
         this.createRootError = err?.error?.message ?? 'Greška pri kreiranju sertifikata.';
       }
     });
+  }
+
+  createIntermediateCertificate(): void {
+    if (!this.intermediateForm.commonName.trim() || !this.intermediateForm.organization.trim() || !this.intermediateForm.country.trim() || !this.intermediateForm.issuerSerialNumber.trim()) {
+      this.caRequestError = 'Popunite sva obavezna polja za intermediate sertifikat.';
+      return;
+    }
+    this.creatingIntermediate = true;
+    this.caRequestError = '';
+    this.caRequestSuccess = '';
+
+    const payload = {
+      ...this.intermediateForm,
+      organizationalUnit: this.intermediateForm.organizationalUnit?.trim() ?? '',
+      country: this.intermediateForm.country.trim().toUpperCase(),
+      keyUsages: this.intermediateForm.keyUsages ?? []
+    };
+
+    this.certService.createIntermediateCertificate(payload).subscribe({
+      next: (cert) => {
+        this.creatingIntermediate = false;
+        this.caRequestSuccess = `Intermediate sertifikat "${cert.commonName}" je uspešno kreiran.`;
+        this.intermediateForm = {
+          commonName: '',
+          organization: '',
+          organizationalUnit: '',
+          country: '',
+          validityYears: 1,
+          issuerSerialNumber: '',
+          keyUsages: [],
+          subjectKeyIdentifier: false,
+          authorityKeyIdentifier: false
+        };
+        this.loadCertificates();
+        this.loadIssuerCertificates();
+      },
+      error: (err) => {
+        this.creatingIntermediate = false;
+        this.caRequestError = err?.error?.message || err?.error?.error || 'Greška pri kreiranju intermediate sertifikata.';
+      }
+    });
+  }
+
+  createEndEntityCertificate(): void {
+    if (!this.endEntityForm.commonName.trim() || !this.endEntityForm.organization.trim() || !this.endEntityForm.country.trim() || !this.endEntityForm.issuerSerialNumber.trim()) {
+      this.caRequestError = 'Popunite sva obavezna polja za end-entity sertifikat.';
+      return;
+    }
+    this.creatingEndEntity = true;
+    this.caRequestError = '';
+    this.caRequestSuccess = '';
+
+    const payload = {
+      ...this.endEntityForm,
+      organizationalUnit: this.endEntityForm.organizationalUnit?.trim() ?? '',
+      country: this.endEntityForm.country.trim().toUpperCase(),
+      keyUsages: this.endEntityForm.keyUsages ?? []
+    };
+
+    this.certService.createEndEntityCertificate(payload).subscribe({
+      next: (cert) => {
+        this.creatingEndEntity = false;
+        this.caRequestSuccess = `End-entity sertifikat "${cert.commonName}" je uspešno kreiran.`;
+        this.endEntityForm = {
+          commonName: '',
+          organization: '',
+          organizationalUnit: '',
+          country: '',
+          validityYears: 1,
+          issuerSerialNumber: '',
+          keyUsages: [],
+          subjectKeyIdentifier: false,
+          authorityKeyIdentifier: false
+        };
+        this.loadCertificates();
+        this.loadIssuerCertificates();
+      },
+      error: (err) => {
+        this.creatingEndEntity = false;
+        this.caRequestError = err?.error?.message || err?.error?.error || 'Greška pri kreiranju end-entity sertifikata.';
+      }
+    });
+  }
+
+  toggleCaKeyUsage(formName: 'intermediate' | 'endEntity', keyUsage: string, event: Event): void {
+    const checked = (event.target as HTMLInputElement).checked;
+    const form = formName === 'intermediate' ? this.intermediateForm : this.endEntityForm;
+    const currentValues: string[] = form.keyUsages ?? [];
+
+    form.keyUsages = checked
+      ? [...new Set([...currentValues, keyUsage])]
+      : currentValues.filter(value => value !== keyUsage);
+  }
+
+  isCaKeyUsageSelected(formName: 'intermediate' | 'endEntity', keyUsage: string): boolean {
+    const currentValues: string[] = (formName === 'intermediate' ? this.intermediateForm : this.endEntityForm).keyUsages ?? [];
+    return currentValues.includes(keyUsage);
   }
 
   downloadCertificate(serial: string, commonName: string): void {

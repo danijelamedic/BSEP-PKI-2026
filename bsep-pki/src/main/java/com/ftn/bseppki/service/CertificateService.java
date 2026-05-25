@@ -46,7 +46,12 @@ import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 public class CertificateService {
-    private static final Set<String> SUPPORTED_KEY_USAGES = Set.of("KEY_CERT_SIGN", "CRL_SIGN");
+    private static final Set<String> SUPPORTED_KEY_USAGES = Set.of(
+            "DIGITAL_SIGNATURE",
+            "KEY_ENCIPHERMENT",
+            "KEY_CERT_SIGN",
+            "CRL_SIGN"
+    );
 
     private final CertificateRepository certificateRepository;
     private final KeystorePasswordRepository keystorePasswordRepository;
@@ -90,7 +95,7 @@ public class CertificateService {
 
             return toCertificateResponse(savedCertificate);
         } catch (Exception e) {
-            throw new RuntimeException("Greska pri kreiranju root sertifikata", e);
+            throw new RuntimeException("Greska pri kreiranju root sertifikata: " + e.getMessage(), e);
         }
     }
 
@@ -98,7 +103,7 @@ public class CertificateService {
     public CertificateResponse createIntermediateCertificate(
             CreateIntermediateCertificateRequest request, String adminEmail) {
         try {
-            validateAdmin(adminEmail);
+            validateAdminOrCaUser(adminEmail);
             User owner = resolveOwner(adminEmail, request.getCaUserEmail());
 
             Certificate issuerEntity = certificateRepository
@@ -149,7 +154,7 @@ public class CertificateService {
 
             return toCertificateResponse(savedCert);
         } catch (Exception e) {
-            throw new RuntimeException("Greška pri kreiranju intermediate sertifikata", e);
+            throw new RuntimeException("Greška pri kreiranju intermediate sertifikata: " + e.getMessage(), e);
         }
     }
 
@@ -157,7 +162,7 @@ public class CertificateService {
     public CertificateResponse createEndEntityCertificate(
             CreateEndEntityCertificateRequest request, String adminEmail) {
         try {
-            validateAdmin(adminEmail);
+            validateAdminOrCaUser(adminEmail);
             User owner = resolveOwner(adminEmail, request.getCaUserEmail());
 
             Certificate issuerEntity = certificateRepository
@@ -207,7 +212,7 @@ public class CertificateService {
 
             return toCertificateResponse(savedCert);
         } catch (Exception e) {
-            throw new RuntimeException("Greška pri kreiranju end-entity sertifikata", e);
+            throw new RuntimeException("Greška pri kreiranju end-entity sertifikata: " + e.getMessage(), e);
         }
     }
 
@@ -231,6 +236,15 @@ public class CertificateService {
             throw new RuntimeException("Samo administrator može kreirati root sertifikat");
         }
         return admin;
+    }
+
+    private User validateAdminOrCaUser(String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("Korisnik nije pronađen"));
+        if (user.getRole() != User.Role.ADMIN && user.getRole() != User.Role.CA_USER) {
+            throw new RuntimeException("Samo administrator ili CA korisnik može kreirati sertifikat");
+        }
+        return user;
     }
 
     private void validateIssuer(Certificate issuerEntity) {
@@ -392,6 +406,8 @@ public class CertificateService {
         for (String keyUsage : requestedKeyUsages) {
             String normalized = normalizeKeyUsage(keyUsage);
             mask |= switch (normalized) {
+                case "DIGITAL_SIGNATURE" -> KeyUsage.digitalSignature;
+                case "KEY_ENCIPHERMENT" -> KeyUsage.keyEncipherment;
                 case "KEY_CERT_SIGN" -> KeyUsage.keyCertSign;
                 case "CRL_SIGN" -> KeyUsage.cRLSign;
                 default -> throw new RuntimeException("Nepodržana key usage ekstenzija: " + keyUsage);
