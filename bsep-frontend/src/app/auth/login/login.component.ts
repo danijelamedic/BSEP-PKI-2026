@@ -58,10 +58,13 @@ ngOnInit() {
     this.router.navigate(['/dashboard']);
   }
 },
-      error: () => {
-        this.error = 'Pogrešan email ili lozinka.';
-        this.recaptchaToken = null;
-      }
+error: () => {
+  this.error = 'Pogrešan email ili lozinka.';
+  this.recaptchaToken = null;
+  if ((window as any).turnstile) {
+    (window as any).turnstile.reset();
+  }
+}
     });
   }
 }

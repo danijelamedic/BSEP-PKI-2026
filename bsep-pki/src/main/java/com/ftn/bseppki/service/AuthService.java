@@ -84,9 +84,6 @@ public class AuthService {
         User user = userRepository.findByEmail(request.getEmail())
                 .orElseThrow(() -> new RuntimeException("Pogrešan email ili lozinka"));
 
-        System.out.println("User found: " + user.getEmail());
-        System.out.println("Is active: " + user.isActive());
-        System.out.println("Password matches: " + passwordEncoder.matches(request.getPassword(), user.getPassword()));
 
         if (!user.isActive()) {
             throw new RuntimeException("Nalog nije aktiviran");
@@ -111,7 +108,6 @@ public class AuthService {
         org.springframework.http.HttpEntity<String> request = new org.springframework.http.HttpEntity<>(body, headers);
 
         Map response = restTemplate.postForObject(url, request, Map.class);
-        System.out.println("Turnstile response: " + response);
 
         if (response == null || !Boolean.TRUE.equals(response.get("success"))) {
             throw new RuntimeException("reCAPTCHA validacija nije uspela");
