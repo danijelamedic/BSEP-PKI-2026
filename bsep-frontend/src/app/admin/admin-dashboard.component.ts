@@ -3,6 +3,7 @@ import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../auth/auth.service';
 import { CertificateResponse, CertificateService } from '../dashboard/certificate.service';
+import { AdminService } from '../admin.service';
 
 @Component({
   selector: 'app-admin-dashboard',
@@ -15,25 +16,43 @@ export class AdminDashboardComponent implements OnInit {
 
   isLoadingCertificates = false;
   isSubmitting = false;
+  isSubmittingIntermediate = false;
+  isSubmittingEndEntity = false;
+  isSubmittingCaUser = false;
   error = '';
   success = '';
   certificates: CertificateResponse[] = [];
+  selectedCertificate: CertificateResponse | null = null;
+  selectedCertificateDetails: CertificateResponse | null = null;
   form: FormGroup;
-  readonly availableKeyUsages = [
+  intermediateForm: FormGroup;
+  endEntityForm: FormGroup;
+  caUserForm: FormGroup;
+
+  readonly caKeyUsages = [
     { value: 'KEY_CERT_SIGN', label: 'Key Cert Sign' },
     { value: 'CRL_SIGN', label: 'CRL Sign' }
+  ];
+
+  readonly endEntityKeyUsages = [
+    { value: 'DIGITAL_SIGNATURE', label: 'Digital Signature' },
+    { value: 'KEY_ENCIPHERMENT', label: 'Key Encipherment' }
   ];
 
   get totalCerts(): number { return this.certificates.length; }
   get activeCerts(): number { return this.certificates.filter(c => !c.revoked).length; }
   get revokedCerts(): number { return this.certificates.filter(c => c.revoked).length; }
   get rootCerts(): number { return this.certificates.filter(c => c.certType === 'ROOT').length; }
+  get caCertificates(): CertificateResponse[] {
+    return this.certificates.filter(c => !c.revoked && (c.certType === 'ROOT' || c.certType === 'INTERMEDIATE'));
+  }
 
   constructor(
     private authService: AuthService,
     private router: Router,
     private fb: FormBuilder,
-    private certificateService: CertificateService
+    private certificateService: CertificateService,
+    private adminService: AdminService,
   ) {
     this.form = this.fb.group({
       commonName: ['', Validators.required],
@@ -44,6 +63,39 @@ export class AdminDashboardComponent implements OnInit {
       keyUsages: [[]],
       subjectKeyIdentifier: [false],
       authorityKeyIdentifier: [false]
+    });
+
+    this.intermediateForm = this.fb.group({
+      commonName: ['', Validators.required],
+      organization: ['', Validators.required],
+      organizationalUnit: [''],
+      country: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(2)]],
+      validityYears: [3, [Validators.required, Validators.min(1)]],
+      issuerSerialNumber: ['', Validators.required],
+      keyUsages: [[]],
+      subjectKeyIdentifier: [false],
+      authorityKeyIdentifier: [false],
+      ownerEmail: ['']
+    });
+
+    this.endEntityForm = this.fb.group({
+      commonName: ['', Validators.required],
+      organization: ['', Validators.required],
+      organizationalUnit: [''],
+      country: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(2)]],
+      validityYears: [1, [Validators.required, Validators.min(1)]],
+      issuerSerialNumber: ['', Validators.required],
+      keyUsages: [[]],
+      subjectKeyIdentifier: [false],
+      authorityKeyIdentifier: [false],
+      ownerEmail: ['']
+    });
+
+    this.caUserForm = this.fb.group({
+      firstName:    ['', Validators.required],
+      lastName:     ['', Validators.required],
+      email:        ['', [Validators.required, Validators.email]],
+      organization: ['', Validators.required]
     });
   }
 
@@ -107,6 +159,103 @@ export class AdminDashboardComponent implements OnInit {
     });
   }
 
+  createIntermediateCertificate(): void {
+    if (this.intermediateForm.invalid || this.isSubmittingIntermediate) {
+      this.intermediateForm.markAllAsTouched();
+      return;
+    }
+    this.isSubmittingIntermediate = true;
+    this.error = '';
+    this.success = '';
+
+    this.certificateService.createIntermediateCertificate(this.intermediateForm.value).subscribe({
+      next: (cert) => {
+        this.success = `Intermediate sertifikat "${cert.commonName}" je uspešno kreiran.`;
+        this.intermediateForm.reset({
+          validityYears: 3,
+          keyUsages: [],
+          subjectKeyIdentifier: false,
+          authorityKeyIdentifier: false,
+          ownerEmail: ''
+        });
+        this.loadCertificates();
+        this.isSubmittingIntermediate = false;
+      },
+      error: (err) => {
+        this.error = err?.error?.error || 'Greška pri kreiranju intermediate sertifikata.';
+        this.isSubmittingIntermediate = false;
+      }
+    });
+  }
+
+  createEndEntityCertificate(): void {
+    if (this.endEntityForm.invalid || this.isSubmittingEndEntity) {
+      this.endEntityForm.markAllAsTouched();
+      return;
+    }
+    this.isSubmittingEndEntity = true;
+    this.error = '';
+    this.success = '';
+
+    this.certificateService.createEndEntityCertificate(this.endEntityForm.value).subscribe({
+      next: (cert) => {
+        this.success = `End-entity sertifikat "${cert.commonName}" je uspešno kreiran.`;
+        this.endEntityForm.reset({
+          validityYears: 1,
+          keyUsages: [],
+          subjectKeyIdentifier: false,
+          authorityKeyIdentifier: false,
+          ownerEmail: ''
+        });
+        this.loadCertificates();
+        this.isSubmittingEndEntity = false;
+      },
+      error: (err) => {
+        this.error = err?.error?.error || 'Greška pri kreiranju end-entity sertifikata.';
+        this.isSubmittingEndEntity = false;
+      }
+    });
+  }
+
+  createCaUser(): void {
+    if (this.caUserForm.invalid || this.isSubmittingCaUser) {
+      this.caUserForm.markAllAsTouched();
+      return;
+    }
+    this.isSubmittingCaUser = true;
+    this.error = '';
+    this.success = '';
+
+    this.adminService.createCaUser(this.caUserForm.value).subscribe({
+      next: () => {
+        this.success = `CA korisnik "${this.caUserForm.value.email}" je uspešno kreiran. Lozinka je poslata na email.`;
+        this.caUserForm.reset();
+        this.isSubmittingCaUser = false;
+      },
+      error: (err) => {
+        this.error = err?.error?.message || 'Greška pri kreiranju CA korisnika.';
+        this.isSubmittingCaUser = false;
+      }
+    });
+  }
+
+  revokeCertificate(serialNumber: string): void {
+    const reason = prompt(
+      'Razlog povlačenja:\nKEY_COMPROMISE\nCA_COMPROMISE\nAFFILIATION_CHANGED\nSUPERSEDED\nCESSATION_OF_OPERATION\nUNSPECIFIED'
+    );
+    if (!reason) return;
+
+    this.certificateService.revokeCertificate({ serialNumber, reason: reason as any }).subscribe({
+      next: () => {
+        this.success = 'Sertifikat je povučen.';
+        this.loadCertificates();
+      },
+      error: (err) => {
+        this.error = err?.error?.error || 'Greška pri povlačenju sertifikata.';
+      }
+    });
+  }
+
   downloadCertificate(serial: string, commonName: string): void {
     this.certificateService.downloadCertificate(serial).subscribe({
       next: (blob) => {
@@ -130,6 +279,7 @@ export class AdminDashboardComponent implements OnInit {
         this.certificates = [...certificates].sort(
           (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
         );
+        this.syncSelectedCertificate();
         this.isLoadingCertificates = false;
       },
       error: () => {
@@ -140,12 +290,71 @@ export class AdminDashboardComponent implements OnInit {
   }
 
   certTypeLabel(type: string): string {
-    const labels: Record<string, string> = { ROOT: 'Root CA', INTERMEDIATE: 'Intermediate', END_ENTITY: 'End-Entity' };
+    const labels: Record<string, string> = {
+      ROOT: 'Root CA',
+      INTERMEDIATE: 'Intermediate',
+      END_ENTITY: 'End-Entity'
+    };
     return labels[type] ?? type;
   }
 
   formatDate(dateStr: string): string {
-    return new Date(dateStr).toLocaleDateString('sr-RS', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    return new Date(dateStr).toLocaleDateString('sr-RS', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric'
+    });
+  }
+
+  formatDateTime(dateStr: string): string {
+    return new Date(dateStr).toLocaleString('sr-RS', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  }
+
+  getIssuerName(issuerSerialNumber: string): string {
+    const issuer = this.certificates.find(
+      certificate => certificate.serialNumber === issuerSerialNumber
+    );
+    return issuer?.commonName ?? issuerSerialNumber;
+  }
+
+  selectCertificate(certificate: CertificateResponse): void {
+    this.selectedCertificate = certificate;
+    this.selectedCertificateDetails = null;
+    this.certificateService.getCertificateBySerial(certificate.serialNumber).subscribe({
+      next: (details) => {
+        if (this.selectedCertificate?.serialNumber === details.serialNumber) {
+          this.selectedCertificateDetails = details;
+        }
+      },
+      error: () => {
+        this.selectedCertificateDetails = certificate;
+      }
+    });
+  }
+
+  private syncSelectedCertificate(): void {
+    if (this.certificates.length === 0) {
+      this.selectedCertificate = null;
+      this.selectedCertificateDetails = null;
+      return;
+    }
+
+    if (!this.selectedCertificate) {
+      this.selectCertificate(this.certificates[0]);
+      return;
+    }
+
+    const updatedSelection = this.certificates.find(
+      certificate => certificate.serialNumber === this.selectedCertificate?.serialNumber
+    );
+
+    this.selectCertificate(updatedSelection ?? this.certificates[0]);
   }
 
   onKeyUsageChange(keyUsage: string, event: Event): void {
@@ -164,4 +373,56 @@ export class AdminDashboardComponent implements OnInit {
     const currentValues: string[] = this.form.value.keyUsages ?? [];
     return currentValues.includes(keyUsage);
   }
+  onIntermediateKeyUsageChange(keyUsage: string, event: Event): void {
+    const checked = (event.target as HTMLInputElement).checked;
+    const currentValues: string[] = this.intermediateForm.value.keyUsages ?? [];
+    if (checked) {
+      this.intermediateForm.patchValue({ keyUsages: [...new Set([...currentValues, keyUsage])] });
+    } else {
+      this.intermediateForm.patchValue({ keyUsages: currentValues.filter(v => v !== keyUsage) });
+    }
+  }
+
+  onEndEntityKeyUsageChange(keyUsage: string, event: Event): void {
+    const checked = (event.target as HTMLInputElement).checked;
+    const currentValues: string[] = this.endEntityForm.value.keyUsages ?? [];
+    if (checked) {
+      this.endEntityForm.patchValue({ keyUsages: [...new Set([...currentValues, keyUsage])] });
+    } else {
+      this.endEntityForm.patchValue({ keyUsages: currentValues.filter(v => v !== keyUsage) });
+    }
+  }
+
+  ownerLabel(certificate: CertificateResponse): string {
+    const fullName = [certificate.ownerFirstName, certificate.ownerLastName].filter(Boolean).join(' ').trim();
+    if (fullName && certificate.ownerEmail) {
+      return `${fullName} · ${certificate.ownerEmail}`;
+    }
+    return fullName || certificate.ownerEmail || 'Nije dostupno';
+  }
+
+  keyUsageLabel(value: string): string {
+    const labels: Record<string, string> = {
+      DIGITAL_SIGNATURE: 'Digital Signature',
+      KEY_ENCIPHERMENT: 'Key Encipherment',
+      KEY_CERT_SIGN: 'Key Cert Sign',
+      CRL_SIGN: 'CRL Sign'
+    };
+    return labels[value] ?? value;
+  }
+
+  ownerName(certificate: CertificateResponse): string {
+    const fullName = [certificate.ownerFirstName, certificate.ownerLastName].filter(Boolean).join(' ').trim();
+    return fullName || 'Nije dostupno';
+  }
+
+  formatKeyUsages(keyUsages?: string[]): string {
+    return keyUsages?.length ? keyUsages.map(value => this.keyUsageLabel(value)).join(', ') : 'Nije definisano';
+  }
+
+  formatChainPath(chainPath?: string[]): string {
+    return chainPath?.length ? chainPath.join(' -> ') : 'Nije dostupno';
+  }
 }
+
+

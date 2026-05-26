@@ -7,6 +7,8 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import com.ftn.bseppki.dto.ChangePasswordRequest;
+import org.springframework.security.core.Authentication;
 
 import java.util.Map;
 
@@ -33,5 +35,13 @@ public class AuthController {
     public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request) {
         String token = authService.login(request);
         return ResponseEntity.ok(Map.of("token", token));
+    }
+
+    @PostMapping("/change-password")
+    public ResponseEntity<?> changePassword(
+            @Valid @RequestBody ChangePasswordRequest request,
+            Authentication authentication) {
+        authService.changePassword(authentication.getName(), request.getNewPassword());
+        return ResponseEntity.ok(Map.of("message", "Lozinka uspešno promenjena"));
     }
 }

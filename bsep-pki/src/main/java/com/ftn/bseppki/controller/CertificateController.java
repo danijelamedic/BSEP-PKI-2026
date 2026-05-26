@@ -10,6 +10,9 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import com.ftn.bseppki.dto.CreateEndEntityCertificateRequest;
+import com.ftn.bseppki.dto.CreateIntermediateCertificateRequest;
+
 
 import java.util.List;
 
@@ -34,9 +37,21 @@ public class CertificateController {
         return ResponseEntity.ok(certificateService.getCertificatesForUser(authentication.getName()));
     }
 
+    @GetMapping("/issuers")
+    public ResponseEntity<List<CertificateResponse>> getAvailableIssuers(Authentication authentication) {
+        return ResponseEntity.ok(certificateService.getAvailableIssuers(authentication.getName()));
+    }
+
+    @GetMapping("/{serialNumber}")
+    public ResponseEntity<CertificateResponse> getCertificateBySerial(@PathVariable String serialNumber,
+                                                                      Authentication authentication) {
+        return ResponseEntity.ok(certificateService.getCertificateDetails(serialNumber, authentication.getName()));
+    }
+
     @GetMapping("/{serialNumber}/download")
-    public ResponseEntity<byte[]> downloadCertificate(@PathVariable String serialNumber) {
-        byte[] certBytes = certificateService.downloadCertificate(serialNumber);
+    public ResponseEntity<byte[]> downloadCertificate(@PathVariable String serialNumber,
+                                                      Authentication authentication) {
+        byte[] certBytes = certificateService.downloadCertificate(serialNumber, authentication.getName());
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION,
                         "attachment; filename=\"" + serialNumber + ".crt\"")
@@ -45,7 +60,26 @@ public class CertificateController {
     }
 
     @GetMapping
-    public ResponseEntity<List<CertificateResponse>> getAllCertificates() {
-        return ResponseEntity.ok(certificateService.getAllCertificates());
+    public ResponseEntity<List<CertificateResponse>> getAllCertificates(Authentication authentication) {
+        return ResponseEntity.ok(certificateService.getAllCertificates(authentication.getName()));
     }
+
+    @PostMapping("/intermediate")
+    public ResponseEntity<CertificateResponse> createIntermediateCertificate(
+            @Valid @RequestBody CreateIntermediateCertificateRequest request,
+            Authentication authentication) {
+        CertificateResponse cert = certificateService.createIntermediateCertificate(
+                request, authentication.getName());
+        return ResponseEntity.ok(cert);
+    }
+
+    @PostMapping("/end-entity")
+    public ResponseEntity<CertificateResponse> createEndEntityCertificate(
+            @Valid @RequestBody CreateEndEntityCertificateRequest request,
+            Authentication authentication) {
+        CertificateResponse cert = certificateService.createEndEntityCertificate(
+                request, authentication.getName());
+        return ResponseEntity.ok(cert);
+    }
+
 }

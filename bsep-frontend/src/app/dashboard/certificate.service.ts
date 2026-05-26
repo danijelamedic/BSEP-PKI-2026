@@ -15,6 +15,18 @@ export interface CertificateResponse {
   revoked: boolean;
   keystoreAlias: string;
   createdAt: string;
+  organizationalUnit?: string | null;
+  country?: string | null;
+  issuerCommonName?: string | null;
+  ownerEmail?: string | null;
+  ownerFirstName?: string | null;
+  ownerLastName?: string | null;
+  ownerOrganization?: string | null;
+  keyUsages?: string[];
+  subjectKeyIdentifier?: boolean;
+  authorityKeyIdentifier?: boolean;
+  privateKeyStored?: boolean;
+  chainPath?: string[];
 }
 
 export interface CreateRootCertificateRequest {
@@ -42,6 +54,34 @@ export type RevocationReason =
   | 'CERTIFICATE_HOLD'
   | 'PRIVILEGE_WITHDRAWN'
   | 'UNSPECIFIED';
+
+
+
+export interface CreateIntermediateCertificateRequest {
+  commonName: string;
+  organization: string;
+  organizationalUnit: string;
+  country: string;
+  validityYears: number;
+  issuerSerialNumber: string;
+  keyUsages: string[];
+  subjectKeyIdentifier: boolean;
+  authorityKeyIdentifier: boolean;
+  ownerEmail?: string;
+}
+
+export interface CreateEndEntityCertificateRequest {
+  commonName: string;
+  organization: string;
+  organizationalUnit: string;
+  country: string;
+  validityYears: number;
+  issuerSerialNumber: string;
+  keyUsages: string[];
+  subjectKeyIdentifier: boolean;
+  authorityKeyIdentifier: boolean;
+  ownerEmail?: string;
+}
 
 @Injectable({ providedIn: 'root' })
 export class CertificateService {
@@ -88,8 +128,26 @@ export class CertificateService {
   }
 
   getMyCertificates(): Observable<CertificateResponse[]> {
-  return this.http.get<CertificateResponse[]>(`${this.api}/my`, {
-    headers: this.buildAuthHeaders()
-  });
-}
+    return this.http.get<CertificateResponse[]>(`${this.api}/my`, {
+      headers: this.buildAuthHeaders()
+    });
+  }
+
+  createIntermediateCertificate(data: CreateIntermediateCertificateRequest): Observable<CertificateResponse> {
+    return this.http.post<CertificateResponse>(`${this.api}/intermediate`, data, {
+      headers: this.buildAuthHeaders()
+    });
+  }
+
+  createEndEntityCertificate(data: CreateEndEntityCertificateRequest): Observable<CertificateResponse> {
+    return this.http.post<CertificateResponse>(`${this.api}/end-entity`, data, {
+      headers: this.buildAuthHeaders()
+    });
+  }
+
+  getAvailableIssuers(): Observable<CertificateResponse[]> {
+    return this.http.get<CertificateResponse[]>(`${this.api}/issuers`, {
+      headers: this.buildAuthHeaders()
+    });
+  }
 }
