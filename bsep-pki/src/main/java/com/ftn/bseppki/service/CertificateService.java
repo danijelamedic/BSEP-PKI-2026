@@ -130,11 +130,11 @@ public class CertificateService {
             PrivateKey issuerPrivateKey = (PrivateKey) issuerKs.getKey(issuerAlias, issuerPassword.toCharArray());
             X509Certificate issuerCert = (X509Certificate) issuerKs.getCertificate(issuerAlias);
 
-            try {
-                issuerCert.verify(issuerCert.getPublicKey());
-            } catch (Exception e) {
-                throw new RuntimeException("Digitalni potpis issuer sertifikata nije ispravan");
-            }
+try {
+    issuerCert.checkValidity();
+} catch (Exception e) {
+    throw new RuntimeException("Issuer sertifikat nije validan");
+}
 
             KeyPair keyPair = generateKeyPair();
             X500Name subject = buildSubjectFromIntermediateRequest(request);
@@ -201,11 +201,11 @@ public class CertificateService {
             PrivateKey issuerPrivateKey = (PrivateKey) issuerKs.getKey(issuerAlias, issuerPassword.toCharArray());
             X509Certificate issuerCert = (X509Certificate) issuerKs.getCertificate(issuerAlias);
 
-            try {
-                issuerCert.verify(issuerCert.getPublicKey());
-            } catch (Exception e) {
-                throw new RuntimeException("Digitalni potpis issuer sertifikata nije ispravan");
-            }
+try {
+    issuerCert.checkValidity();
+} catch (Exception e) {
+    throw new RuntimeException("Issuer sertifikat nije validan");
+}
 
             KeyPair keyPair = generateKeyPair();
             X500Name subject = buildSubjectFromEndEntityRequest(request);
