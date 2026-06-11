@@ -48,6 +48,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import java.util.Base64;
 
 @Service
 @RequiredArgsConstructor
@@ -779,5 +780,29 @@ try {
         }
 
         return chainPath;
+    }
+
+    public String getUserEndEntityPublicKey(Long userId, String requesterEmail) {
+        User requester = userRepository.findByEmail(requesterEmail)
+                .orElseThrow(() -> new RuntimeException("Korisnik nije pronađen"));
+
+        User targetUser = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("Korisnik za deljenje nije pronađen"));
+
+        List<Certificate> certificates = certificateRepository
+                .findByOwnerIdAndCertTypeAndIsRevokedFalse(targetUser.getId(), "END_ENTITY");
+
+        Certificate certificate = certificates.stream()
+                .filter(cert -> cert.getValidTo().isAfter(LocalDateTime.now()))
+                .findFirst()
+                .orElseThrow(() -> new RuntimeException("Korisnik nema validan end-entity sertifikat"));
+
+        X509Certificate x509Certificate = keystoreService.loadX509Certificate(certificate.getKeystoreAlias());
+
+        byte[] encodedPublicKey = x509Certificate.getPublicKey().getEncoded();
+
+        return "-----BEGIN PUBLIC KEY-----\n" +
+                Base64.getMimeEncoder(64, new byte[]{'\n'}).encodeToString(encodedPublicKey) +
+                "\n-----END PUBLIC KEY-----";
     }
 }

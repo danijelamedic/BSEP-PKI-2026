@@ -82,4 +82,16 @@ public class CertificateController {
         return ResponseEntity.ok(cert);
     }
 
+    @GetMapping("/users/{userId}/public-key")
+    public ResponseEntity<String> getUserPublicKey(
+            @PathVariable Long userId,
+            Authentication authentication) {
+
+        String publicKeyPem = certificateService.getUserEndEntityPublicKey(
+                userId,
+                authentication.getName()
+        );
+
+        return ResponseEntity.ok(publicKeyPem);
+    }
 }

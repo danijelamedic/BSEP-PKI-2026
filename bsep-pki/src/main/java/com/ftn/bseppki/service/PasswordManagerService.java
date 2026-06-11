@@ -147,48 +147,69 @@ public class PasswordManagerService {
         return mapToPasswordEntryResponse(entry);
     }
 
-    public void sharePassword(Long entryId, SharePasswordRequestDTO request) {
+    @Transactional
+    public void sharePassword(Long entryId, String ownerEmail, SharePasswordRequestDTO request) {
 
         log.info("Sharing password entryId={} with userId={}", entryId, request.getUserId());
+
         validateEncryptionAlgorithm(request.getEncryptionAlgorithm());
-        log.info("Encryption algorithm validated for share: {}", request.getEncryptionAlgorithm());
+
+        User owner = userRepository.findByEmail(ownerEmail)
+                .orElseThrow(() -> new RuntimeException("User not found with email: " + ownerEmail));
 
         PasswordEntry entry = passwordEntryRepository.findById(entryId)
                 .orElseThrow(() -> new RuntimeException("Entry not found"));
 
-        User user = userRepository.findById(request.getUserId())
+        if (!entry.getOwner().getId().equals(owner.getId())) {
+            log.warn("Unauthorized share attempt. entryId={}, userId={}", entryId, owner.getId());
+            throw new RuntimeException("Only the owner can share this password");
+        }
+
+        User targetUser = userRepository.findById(request.getUserId())
                 .orElseThrow(() -> new RuntimeException("User not found"));
+
+        if (targetUser.getId().equals(owner.getId())) {
+            throw new RuntimeException("Password is already available to owner");
+        }
 
         Optional<PasswordShare> existing = passwordShareRepository
                 .findByPasswordEntryIdAndUserId(entryId, request.getUserId());
 
         if (existing.isPresent()) {
-            log.warn("Share already exists for entryId={} and userId={}", entryId, request.getUserId());
             throw new RuntimeException("User already has access to this password");
         }
 
         PasswordShare share = new PasswordShare();
         share.setPasswordEntry(entry);
-        share.setUser(user);
+        share.setUser(targetUser);
         share.setEncryptedPassword(request.getEncryptedPassword());
         share.setEncryptionAlgorithm(request.getEncryptionAlgorithm());
-        share.setCreatedBy(entry.getOwner());
+        share.setCreatedBy(owner);
 
         passwordShareRepository.save(share);
-        log.info("Password shared successfully, entryId={}, sharedWithUserId={}", entryId, request.getUserId());
+
+        log.info("Password shared successfully, entryId={}, ownerId={}, sharedWithUserId={}",
+                entryId, owner.getId(), request.getUserId());
     }
 
     @Transactional(readOnly = true)
-    public List<PasswordShareResponseDTO> getSharesByEntryId(Long entryId) {
-        log.info("Fetching shares for entryId={}", entryId);
+    public List<PasswordShareResponseDTO> getSharesByEntryId(Long entryId, String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found with email: " + email));
+
+        PasswordEntry entry = passwordEntryRepository.findById(entryId)
+                .orElseThrow(() -> new RuntimeException("Entry not found"));
+
+        if (!entry.getOwner().getId().equals(user.getId())) {
+            throw new RuntimeException("Only the owner can view password shares");
+        }
+
         List<PasswordShare> shares = passwordShareRepository.findByPasswordEntryId(entryId);
-        log.info("Fetched {} shares for entryId={}", shares.size(), entryId);
 
         return shares.stream()
                 .map(this::mapToPasswordShareResponse)
                 .toList();
     }
-
     @Transactional(readOnly = true)
     public List<PasswordEntryResponseDTO> getSharedEntriesByUserId(String email) {
         User user = userRepository.findByEmail(email)
@@ -207,22 +228,28 @@ public class PasswordManagerService {
     }
 
     @Transactional
-    public void deleteShare(Long entryId, Long userId) {
-        log.info("Deleting share for entryId={} and userId={}", entryId, userId);
+    public void deleteShare(Long entryId, Long userId, String ownerEmail) {
+        User owner = userRepository.findByEmail(ownerEmail)
+                .orElseThrow(() -> new RuntimeException("User not found with email: " + ownerEmail));
+
+        PasswordEntry entry = passwordEntryRepository.findById(entryId)
+                .orElseThrow(() -> new RuntimeException("Entry not found"));
+
+        if (!entry.getOwner().getId().equals(owner.getId())) {
+            throw new RuntimeException("Only the owner can remove password shares");
+        }
+
+        if (entry.getOwner().getId().equals(userId)) {
+            throw new RuntimeException("Owner share cannot be deleted");
+        }
+
         PasswordShare share = passwordShareRepository.findByPasswordEntryIdAndUserId(entryId, userId)
                 .orElseThrow(() -> new RuntimeException(
                         "Share not found for entry id: " + entryId + " and user id: " + userId
                 ));
 
-
-        PasswordEntry entry = share.getPasswordEntry();
-
-        if (entry.getOwner().getId().equals(userId)) {
-            log.warn("Attempt to delete owner share blocked for entryId={} and userId={}", entryId, userId);
-            throw new RuntimeException("Owner share cannot be deleted");
-        }
-
         passwordShareRepository.delete(share);
+
         log.info("Share deleted successfully for entryId={} and userId={}", entryId, userId);
     }
 
