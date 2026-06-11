@@ -15,4 +15,13 @@ export interface PasswordEntry {
   encryptionAlgorithm?: string;
   shares?: PasswordShare[];
   decryptedPassword?: string;
+  selectedUserId?: number;
+  isSharing?: boolean;
+}
+
+export interface UserOption {
+  id: number;
+  email: string;
+  firstName: string;
+  lastName: string;
 }
