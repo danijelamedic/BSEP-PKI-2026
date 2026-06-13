@@ -46,7 +46,7 @@ public class EmailService {
                         "Kliknite na link da postavite novu lozinku:\n\n" +
                         frontendUrl + "/reset-password?token=" + token + "\n\n" +
                         "Link je jednokratan i važi 30 minuta. " +
-                        "Ako niste vi tražili oporavak lozinke, ignorišite ovu poruku."
+                        "Ako niste Vi tražili oporavak lozinke, ignorišite ovu poruku."
         );
         mailSender.send(message);
     }

@@ -80,7 +80,7 @@ export class ResetPasswordComponent implements OnInit {
 
     this.authService.resetPassword(this.token, this.form.value.newPassword).subscribe({
       next: () => {
-        this.success = 'Lozinka je uspešno promenjena. MoŽete se prijaviti novom lozinkom.';
+        this.success = 'Lozinka je uspešno promenjena. Možete se prijaviti novom lozinkom.';
         this.isSubmitting = false;
         setTimeout(() => this.router.navigate(['/login']), 1800);
       },
