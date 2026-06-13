@@ -15,11 +15,13 @@ import { HTTP_INTERCEPTORS } from '@angular/common/http';
 import { JwtInterceptor } from './auth/jwt.interceptor';
 import { ChangePasswordComponent } from './change-password/change-password.component';
 import { CsrComponent } from './csr/csr.component';
+import { ForgotPasswordComponent } from './auth/forgot-password/forgot-password.component';
+import { ResetPasswordComponent } from './auth/reset-password/reset-password.component';
 
 
 
 @NgModule({
-  declarations: [AppComponent, LoginComponent, RegisterComponent, DashboardComponent, AdminDashboardComponent, HomeComponent, CertFilterPipe, PasswordManagerComponent, CsrComponent, ChangePasswordComponent],
+  declarations: [AppComponent, LoginComponent, RegisterComponent, DashboardComponent, AdminDashboardComponent, HomeComponent, CertFilterPipe, PasswordManagerComponent, CsrComponent, ChangePasswordComponent, ForgotPasswordComponent, ResetPasswordComponent],
   imports: [BrowserModule, AppRoutingModule, HttpClientModule, ReactiveFormsModule, FormsModule],
   providers: [
     { provide: HTTP_INTERCEPTORS, useClass: JwtInterceptor, multi: true }

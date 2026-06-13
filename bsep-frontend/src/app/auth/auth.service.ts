@@ -16,6 +16,14 @@ export class AuthService {
     return this.http.post(`${this.api}/login`, data);
   }
 
+  forgotPassword(email: string): Observable<any> {
+    return this.http.post(`${this.api}/forgot-password`, { email });
+  }
+
+  resetPassword(token: string, newPassword: string): Observable<any> {
+    return this.http.post(`${this.api}/reset-password`, { token, newPassword });
+  }
+
   saveToken(token: string): void {
     localStorage.setItem('token', token);
   }

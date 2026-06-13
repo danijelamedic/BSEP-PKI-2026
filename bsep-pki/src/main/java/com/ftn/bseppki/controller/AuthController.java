@@ -1,7 +1,9 @@
 package com.ftn.bseppki.controller;
 
+import com.ftn.bseppki.dto.ForgotPasswordRequest;
 import com.ftn.bseppki.dto.LoginRequest;
 import com.ftn.bseppki.dto.RegisterRequest;
+import com.ftn.bseppki.dto.ResetPasswordRequest;
 import com.ftn.bseppki.service.AuthService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -35,6 +37,18 @@ public class AuthController {
     public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request) {
         String token = authService.login(request);
         return ResponseEntity.ok(Map.of("token", token));
+    }
+
+    @PostMapping("/forgot-password")
+    public ResponseEntity<?> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+        authService.requestPasswordReset(request);
+        return ResponseEntity.ok(Map.of("message", "Link za oporavak lozinke je poslat."));
+    }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<?> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+        authService.resetPassword(request);
+        return ResponseEntity.ok(Map.of("message", "Lozinka je uspešno promenjena."));
     }
 
     @PostMapping("/change-password")
