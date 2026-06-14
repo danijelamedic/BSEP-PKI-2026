@@ -12,6 +12,7 @@ import { ChangePasswordComponent } from './change-password/change-password.compo
 import { CsrComponent } from './csr/csr.component';
 import { ForgotPasswordComponent } from './auth/forgot-password/forgot-password.component';
 import { ResetPasswordComponent } from './auth/reset-password/reset-password.component';
+import { CertificateTemplatesComponent } from './templates/certificate-templates.component';
 
 
 const routes: Routes = [
@@ -35,8 +36,16 @@ const routes: Routes = [
     component: PasswordManagerComponent,
     canActivate: [AuthGuard]
   },
-  { path: 'change-password', component: ChangePasswordComponent, canActivate: [AuthGuard] },
-
+  {
+    path: 'change-password',
+    component: ChangePasswordComponent,
+    canActivate: [AuthGuard]
+  },
+  {
+    path: 'templates',
+    component: CertificateTemplatesComponent,
+    canActivate: [AuthGuard]
+  },
   {
     path: 'csr',
     component: CsrComponent,

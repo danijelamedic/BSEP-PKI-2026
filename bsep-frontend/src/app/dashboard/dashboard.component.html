@@ -166,6 +166,29 @@
               </div>
               <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 12L12 2M12 2H5M12 2v7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </div>
+
+            <div *ngIf="userRole === 'CA_USER'" class="action-card" routerLink="/templates">
+            
+              <div class="action-icon purple">
+                <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                  <path d="M5 3h8l2 2v12H5V3z" stroke="currentColor" stroke-width="1.4" />
+                  <path d="M8 8h4M8 11h4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+                </svg>
+              </div>
+            
+              <div class="action-body">
+                <div class="action-title">Šabloni sertifikata</div>
+                <div class="action-desc">
+                  Kreiraj i pregledaj template za izdavanje sertifikata
+                </div>
+              </div>
+            
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                <path d="M2 12L12 2M12 2H5M12 2v7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
+                  stroke-linejoin="round" />
+              </svg>
+            
+            </div>
           </div>
         </div>
 
@@ -239,9 +262,25 @@
               </div>
 
               <div class="form-group">
+                <label>Šablon</label>
+                <select name="intermediateTemplate" [(ngModel)]="intermediateForm.templateId"
+                  (ngModelChange)="applyTemplate('intermediate', $event)">
+                  <option [ngValue]="undefined">Bez šablona</option>
+                  <option *ngFor="let template of certificateTemplates" [ngValue]="template.id">
+                    {{ template.name }}
+                  </option>
+                </select>
+              </div>
+
+              <div class="form-group">
                 <label>Nadređeni issuer</label>
                 <select name="intermediateIssuer" [(ngModel)]="intermediateForm.issuerSerialNumber">
                   <option value="">Odaberi issuer</option>
+                
+                  <option *ngIf="intermediateForm.issuerSerialNumber" [value]="intermediateForm.issuerSerialNumber">
+                    Issuer iz šablona - {{ intermediateForm.issuerSerialNumber }}
+                  </option>
+                
                   <option *ngFor="let cert of issuerCertificates" [value]="cert.serialNumber">
                     {{ cert.commonName }} · {{ certTypeLabel(cert.certType) }}
                   </option>
@@ -305,9 +344,25 @@
               </div>
 
               <div class="form-group">
+                <label>Šablon</label>
+                <select name="endEntityTemplate" [(ngModel)]="endEntityForm.templateId"
+                  (ngModelChange)="applyTemplate('endEntity', $event)">
+                  <option [ngValue]="undefined">Bez šablona</option>
+                  <option *ngFor="let template of certificateTemplates" [ngValue]="template.id">
+                    {{ template.name }}
+                  </option>
+                </select>
+              </div>
+
+              <div class="form-group">
                 <label>Nadređeni issuer</label>
                 <select name="endEntityIssuer" [(ngModel)]="endEntityForm.issuerSerialNumber">
                   <option value="">Odaberi issuer</option>
+                
+                  <option *ngIf="endEntityForm.issuerSerialNumber" [value]="endEntityForm.issuerSerialNumber">
+                    Issuer iz šablona - {{ endEntityForm.issuerSerialNumber }}
+                  </option>
+                
                   <option *ngFor="let cert of issuerCertificates" [value]="cert.serialNumber">
                     {{ cert.commonName }} · {{ certTypeLabel(cert.certType) }}
                   </option>
