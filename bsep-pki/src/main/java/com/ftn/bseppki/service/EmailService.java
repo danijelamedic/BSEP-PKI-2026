@@ -12,15 +12,18 @@ public class EmailService {
 
     private final JavaMailSender mailSender;
 
-    @Value("${app.frontend-url:http://localhost:4200}")
+    @Value("${app.frontend-url:https://localhost:4200}")
     private String frontendUrl;
+
+    @Value("${app.backend-url:https://localhost:8443}")
+    private String backendUrl;
 
     public void sendActivationEmail(String toEmail, String token) {
         SimpleMailMessage message = new SimpleMailMessage();
         message.setTo(toEmail);
         message.setSubject("Aktivacija naloga");
         message.setText("Kliknite na link da aktivirate nalog:\n\n" +
-                "http://localhost:8080/api/auth/activate?token=" + token);
+                backendUrl + "/api/auth/activate?token=" + token);
         mailSender.send(message);
     }
 

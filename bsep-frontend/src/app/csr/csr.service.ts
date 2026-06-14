@@ -3,6 +3,7 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 import { CertificateResponse } from '../dashboard/certificate.service';
+import { environment } from '../../environments/environment';
 
 export type CsrStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
 
@@ -38,7 +39,7 @@ export interface CsrResponse {
   providedIn: 'root'
 })
 export class CsrService {
-  private api = 'http://localhost:8080/api/csr';
+  private api = `${environment.apiUrl}/api/csr`;
 
   constructor(
     private http: HttpClient,

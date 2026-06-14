@@ -3,16 +3,17 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 import { PasswordEntry, UserOption } from './password-entry.model';
+import { environment } from '../../environments/environment';
 
 @Injectable({
   providedIn: 'root'
 })
 export class PasswordManagerService {
 
-  private managerApi = 'http://localhost:8080/api/password-manager';
-  private passwordApi = 'http://localhost:8080/api/password-manager/entries';
-  private usersApi = 'http://localhost:8080/api/users';
-  private certificatesApi = 'http://localhost:8080/api/certificates';
+  private managerApi = `${environment.apiUrl}/api/password-manager`;
+  private passwordApi = `${environment.apiUrl}/api/password-manager/entries`;
+  private usersApi = `${environment.apiUrl}/api/users`;
+  private certificatesApi = `${environment.apiUrl}/api/certificates`;
 
   constructor(
     private http: HttpClient,
