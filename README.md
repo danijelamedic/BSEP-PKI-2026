@@ -548,6 +548,10 @@ USER
 
 # Authors
 
+Anđela Kumazec
+Bojana Milošević
+Danijela Medić
+
 Developed for:
 
 **Security in E-Business Systems (BSEP)**
