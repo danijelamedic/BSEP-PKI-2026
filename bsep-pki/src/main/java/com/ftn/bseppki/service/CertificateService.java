@@ -5,9 +5,11 @@ import com.ftn.bseppki.dto.CreateEndEntityCertificateRequest;
 import com.ftn.bseppki.dto.CreateIntermediateCertificateRequest;
 import com.ftn.bseppki.dto.CreateRootCertificateRequest;
 import com.ftn.bseppki.model.Certificate;
+import com.ftn.bseppki.model.CertificateTemplate;
 import com.ftn.bseppki.model.KeystorePassword;
 import com.ftn.bseppki.model.User;
 import com.ftn.bseppki.repository.CertificateRepository;
+import com.ftn.bseppki.repository.CertificateTemplateRepository;
 import com.ftn.bseppki.repository.KeystorePasswordRepository;
 import com.ftn.bseppki.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -48,6 +50,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import java.util.Base64;
 
 @Service
 @RequiredArgsConstructor
@@ -61,9 +64,11 @@ public class CertificateService {
 
     private final CertificateRepository certificateRepository;
     private final KeystorePasswordRepository keystorePasswordRepository;
+    private final CertificateTemplateRepository templateRepository;
     private final UserRepository userRepository;
     private final KeystoreService keystoreService;
     private final KeystorePasswordService keystorePasswordService;
+    private final AuditLogService auditLogService;
 
     static {
         Security.addProvider(new BouncyCastleProvider());
@@ -99,8 +104,23 @@ public class CertificateService {
                     buildKeystorePasswordEntity(owner, alias, encryptedPassword)
             );
 
+            auditLogService.log(
+                    "CREATE_ROOT_CERTIFICATE",
+                    adminEmail,
+                    "SUCCESS",
+                    "Serial=" + savedCertificate.getSerialNumber()
+                            + ", CN=" + savedCertificate.getCommonName()
+            );
+
             return toCertificateResponse(savedCertificate);
         } catch (Exception e) {
+            auditLogService.log(
+                    "CREATE_ROOT_CERTIFICATE",
+                    adminEmail,
+                    "FAILURE",
+                    e.getMessage()
+            );
+
             throw new RuntimeException("Greska pri kreiranju root sertifikata: " + e.getMessage(), e);
         }
     }
@@ -111,6 +131,18 @@ public class CertificateService {
         try {
             validateAdminOrCaUser(adminEmail);
             User owner = resolveOwner(adminEmail, request.getOwnerEmail());
+
+            User currentUser = userRepository.findByEmail(adminEmail)
+                    .orElseThrow(() -> new RuntimeException("Korisnik nije pronađen"));
+
+            validateTemplatePolicy(
+                    request.getTemplateId(),
+                    request.getIssuerSerialNumber(),
+                    request.getCommonName(),
+                    request.getValidityYears(),
+                    request.getKeyUsages(),
+                    currentUser
+            );
 
             Certificate issuerEntity = certificateRepository
                     .findBySerialNumber(request.getIssuerSerialNumber())
@@ -130,11 +162,11 @@ public class CertificateService {
             PrivateKey issuerPrivateKey = (PrivateKey) issuerKs.getKey(issuerAlias, issuerPassword.toCharArray());
             X509Certificate issuerCert = (X509Certificate) issuerKs.getCertificate(issuerAlias);
 
-try {
-    issuerCert.checkValidity();
-} catch (Exception e) {
-    throw new RuntimeException("Issuer sertifikat nije validan");
-}
+            try {
+                issuerCert.checkValidity();
+            } catch (Exception e) {
+                throw new RuntimeException("Issuer sertifikat nije validan");
+            }
 
             KeyPair keyPair = generateKeyPair();
             X500Name subject = buildSubjectFromIntermediateRequest(request);
@@ -170,8 +202,23 @@ try {
             keystorePasswordRepository.save(
                     buildKeystorePasswordEntity(owner, alias, encryptedPassword));
 
+            auditLogService.log(
+                    "CREATE_INTERMEDIATE_CERTIFICATE",
+                    adminEmail,
+                    "SUCCESS",
+                    "Serial=" + savedCert.getSerialNumber()
+                            + ", CN=" + savedCert.getCommonName()
+            );
+
             return toCertificateResponse(savedCert);
         } catch (Exception e) {
+
+            auditLogService.log(
+                    "CREATE_INTERMEDIATE_CERTIFICATE",
+                    adminEmail,
+                    "FAILURE",
+                    e.getMessage()
+            );
             throw new RuntimeException("Greška pri kreiranju intermediate sertifikata: " + e.getMessage(), e);
         }
     }
@@ -182,6 +229,18 @@ try {
         try {
             validateAdminOrCaUser(adminEmail);
             User owner = resolveOwner(adminEmail, request.getOwnerEmail());
+
+            User currentUser = userRepository.findByEmail(adminEmail)
+                    .orElseThrow(() -> new RuntimeException("Korisnik nije pronađen"));
+
+            validateTemplatePolicy(
+                    request.getTemplateId(),
+                    request.getIssuerSerialNumber(),
+                    request.getCommonName(),
+                    request.getValidityYears(),
+                    request.getKeyUsages(),
+                    currentUser
+            );
 
             Certificate issuerEntity = certificateRepository
                     .findBySerialNumber(request.getIssuerSerialNumber())
@@ -201,11 +260,11 @@ try {
             PrivateKey issuerPrivateKey = (PrivateKey) issuerKs.getKey(issuerAlias, issuerPassword.toCharArray());
             X509Certificate issuerCert = (X509Certificate) issuerKs.getCertificate(issuerAlias);
 
-try {
-    issuerCert.checkValidity();
-} catch (Exception e) {
-    throw new RuntimeException("Issuer sertifikat nije validan");
-}
+            try {
+                issuerCert.checkValidity();
+            } catch (Exception e) {
+                throw new RuntimeException("Issuer sertifikat nije validan");
+            }
 
             KeyPair keyPair = generateKeyPair();
             X500Name subject = buildSubjectFromEndEntityRequest(request);
@@ -237,8 +296,22 @@ try {
             keystorePasswordRepository.save(
                     buildKeystorePasswordEntity(owner, alias, encryptedPassword));
 
+            auditLogService.log(
+                    "CREATE_END_ENTITY_CERTIFICATE",
+                    adminEmail,
+                    "SUCCESS",
+                    "Serial=" + savedCert.getSerialNumber()
+                            + ", CN=" + savedCert.getCommonName()
+            );
+
             return toCertificateResponse(savedCert);
         } catch (Exception e) {
+            auditLogService.log(
+                    "CREATE_END_ENTITY_CERTIFICATE",
+                    adminEmail,
+                    "FAILURE",
+                    e.getMessage()
+            );
             throw new RuntimeException("Greška pri kreiranju end-entity sertifikata: " + e.getMessage(), e);
         }
     }
@@ -297,8 +370,25 @@ try {
                 .orElseThrow(() -> new RuntimeException("Sertifikat nije pronađen"));
 
         if (!canUserAccessCertificate(user, cert)) {
-            throw new RuntimeException("Nemate pravo pristupa traženom sertifikatu");
+
+            auditLogService.log(
+                    "DOWNLOAD_CERTIFICATE",
+                    email,
+                    "FAILURE",
+                    "Access denied"
+            );
+
+            throw new RuntimeException(
+                    "Nemate pravo pristupa traženom sertifikatu"
+            );
         }
+
+        auditLogService.log(
+                "DOWNLOAD_CERTIFICATE",
+                email,
+                "SUCCESS",
+                "Serial=" + serialNumber
+        );
 
         return keystoreService.loadCertificateBytesFromKeystore(cert.getKeystoreAlias());
     }
@@ -779,5 +869,72 @@ try {
         }
 
         return chainPath;
+    }
+
+    public String getUserEndEntityPublicKey(Long userId, String requesterEmail) {
+        User requester = userRepository.findByEmail(requesterEmail)
+                .orElseThrow(() -> new RuntimeException("Korisnik nije pronađen"));
+
+        User targetUser = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("Korisnik za deljenje nije pronađen"));
+
+        List<Certificate> certificates = certificateRepository
+                .findByOwnerIdAndCertTypeAndIsRevokedFalse(targetUser.getId(), "END_ENTITY");
+
+        Certificate certificate = certificates.stream()
+                .filter(cert -> cert.getValidTo().isAfter(LocalDateTime.now()))
+                .findFirst()
+                .orElseThrow(() -> new RuntimeException("Korisnik nema validan end-entity sertifikat"));
+
+        X509Certificate x509Certificate = keystoreService.loadX509Certificate(certificate.getKeystoreAlias());
+
+        byte[] encodedPublicKey = x509Certificate.getPublicKey().getEncoded();
+
+        return "-----BEGIN PUBLIC KEY-----\n" +
+                Base64.getMimeEncoder(64, new byte[]{'\n'}).encodeToString(encodedPublicKey) +
+                "\n-----END PUBLIC KEY-----";
+    }
+
+    private void validateTemplatePolicy(
+            Long templateId,
+            String issuerSerialNumber,
+            String commonName,
+            int validityYears,
+            List<String> requestedKeyUsages,
+            User currentUser
+    ) {
+        if (templateId == null) {
+            return;
+        }
+
+        CertificateTemplate template = templateRepository.findById(templateId)
+                .orElseThrow(() -> new RuntimeException("Šablon nije pronađen"));
+
+        if (currentUser.getRole() != User.Role.ADMIN &&
+                !template.getOwner().getId().equals(currentUser.getId())) {
+            throw new RuntimeException("Nemate pravo da koristite ovaj šablon");
+        }
+
+        if (!template.getIssuerSerialNumber().equals(issuerSerialNumber)) {
+            throw new RuntimeException("Izabrani issuer se ne poklapa sa issuerom iz šablona");
+        }
+
+        if (template.getCnRegex() != null && !template.getCnRegex().isBlank()) {
+            if (!commonName.matches(template.getCnRegex())) {
+                throw new RuntimeException("Common Name ne odgovara politici šablona");
+            }
+        }
+
+        if (template.getMaxValidityYears() != null && validityYears > template.getMaxValidityYears()) {
+            throw new RuntimeException("Trajanje sertifikata prevazilazi maksimalno trajanje iz šablona");
+        }
+
+        if (requestedKeyUsages != null && !requestedKeyUsages.isEmpty()) {
+            for (String usage : requestedKeyUsages) {
+                if (!template.getKeyUsages().contains(usage)) {
+                    throw new RuntimeException("Key Usage nije dozvoljen šablonom: " + usage);
+                }
+            }
+        }
     }
 }

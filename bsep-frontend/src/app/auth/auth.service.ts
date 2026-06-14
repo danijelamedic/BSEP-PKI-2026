@@ -1,10 +1,11 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { environment } from '../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
-  private api = 'http://localhost:8080/api/auth';
+  private api = `${environment.apiUrl}/api/auth`;
 
   constructor(private http: HttpClient) { }
 
@@ -14,6 +15,14 @@ export class AuthService {
 
   login(data: any): Observable<any> {
     return this.http.post(`${this.api}/login`, data);
+  }
+
+  forgotPassword(email: string): Observable<any> {
+    return this.http.post(`${this.api}/forgot-password`, { email });
+  }
+
+  resetPassword(token: string, newPassword: string): Observable<any> {
+    return this.http.post(`${this.api}/reset-password`, { token, newPassword });
   }
 
   saveToken(token: string): void {
@@ -73,11 +82,16 @@ export class AuthService {
   }
 
   changePassword(newPassword: string): Observable<any> {
-  return this.http.post(`${this.api}/change-password`, { newPassword });
-}
+    return this.http.post(`${this.api}/change-password`, { newPassword });
+  }
 
-mustChangePassword(): boolean {
-  const payload = this.getPayload();
-  return payload?.mustChangePassword === true;
-}
+  mustChangePassword(): boolean {
+    const payload = this.getPayload();
+    return payload?.mustChangePassword === true;
+  }
+
+  getUserId(): number | null {
+    const payload = this.getPayload();
+    return payload?.id ?? payload?.userId ?? null;
+  }
 }

@@ -10,4 +10,5 @@ public interface CertificateRepository extends JpaRepository<Certificate, Long> 
     Optional<Certificate> findBySerialNumber(String serialNumber);
     List<Certificate> findByOwnerId(Long ownerId);
     List<Certificate> findByOwner(User owner);
+    List<Certificate> findByOwnerIdAndCertTypeAndIsRevokedFalse(Long ownerId, String certType);
 }

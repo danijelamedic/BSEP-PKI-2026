@@ -58,16 +58,24 @@ public class PasswordManagerController {
 
     @PostMapping("/entries/{entryId}/share")
     public ResponseEntity<Void> sharePassword(
+            Authentication authentication,
             @PathVariable Long entryId,
             @Valid @RequestBody SharePasswordRequestDTO request) {
 
-        passwordManagerService.sharePassword(entryId, request);
+        String email = authentication.getName();
+        passwordManagerService.sharePassword(entryId, email, request);
         return ResponseEntity.ok().build();
     }
 
     @GetMapping("/entries/{entryId}/shares")
-    public ResponseEntity<List<PasswordShareResponseDTO>> getSharesByEntryId(@PathVariable Long entryId) {
-        List<PasswordShareResponseDTO> response = passwordManagerService.getSharesByEntryId(entryId);
+    public ResponseEntity<List<PasswordShareResponseDTO>> getSharesByEntryId(
+            Authentication authentication,
+            @PathVariable Long entryId) {
+
+        String email = authentication.getName();
+        List<PasswordShareResponseDTO> response =
+                passwordManagerService.getSharesByEntryId(entryId, email);
+
         return ResponseEntity.ok(response);
     }
 
@@ -83,10 +91,12 @@ public class PasswordManagerController {
 
     @DeleteMapping("/entries/{entryId}/share/{userId}")
     public ResponseEntity<Void> deleteShare(
+            Authentication authentication,
             @PathVariable Long entryId,
             @PathVariable Long userId) {
 
-        passwordManagerService.deleteShare(entryId, userId);
+        String email = authentication.getName();
+        passwordManagerService.deleteShare(entryId, userId, email);
         return ResponseEntity.noContent().build();
     }
 }

@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
+import { environment } from '../../environments/environment';
 
 export interface CertificateResponse {
   id: number;
@@ -64,6 +65,7 @@ export interface CreateIntermediateCertificateRequest {
   country: string;
   validityYears: number;
   issuerSerialNumber: string;
+  templateId?: number;
   keyUsages: string[];
   subjectKeyIdentifier: boolean;
   authorityKeyIdentifier: boolean;
@@ -77,6 +79,7 @@ export interface CreateEndEntityCertificateRequest {
   country: string;
   validityYears: number;
   issuerSerialNumber: string;
+  templateId?: number;
   keyUsages: string[];
   subjectKeyIdentifier: boolean;
   authorityKeyIdentifier: boolean;
@@ -85,7 +88,7 @@ export interface CreateEndEntityCertificateRequest {
 
 @Injectable({ providedIn: 'root' })
 export class CertificateService {
-  private api = 'http://localhost:8080/api/certificates';
+  private api = `${environment.apiUrl}/api/certificates`;
 
   constructor(private http: HttpClient, private authService: AuthService) {}
 

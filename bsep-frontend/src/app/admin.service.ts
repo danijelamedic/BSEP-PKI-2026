@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { environment } from '../environments/environment';
 
 export interface CreateCaUserRequest {
   firstName: string;
@@ -11,7 +12,7 @@ export interface CreateCaUserRequest {
 
 @Injectable({ providedIn: 'root' })
 export class AdminService {
-  private api = 'http://localhost:8080/api/admin';
+  private api = `${environment.apiUrl}/api/admin`;
 
   constructor(private http: HttpClient) {}
 

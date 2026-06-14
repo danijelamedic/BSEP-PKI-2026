@@ -1,8 +1,8 @@
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { PasswordManagerService } from './password-manager.service';
-import { PasswordEntry } from './password-entry.model';
-import { PUBLIC_KEY_PEM } from './public-key';
+import { PasswordEntry, UserOption } from './password-entry.model';
+import { AuthService } from '../auth/auth.service';
 
 @Component({
   selector: 'app-password-manager',
@@ -17,18 +17,26 @@ export class PasswordManagerComponent implements OnInit {
     username: '',
     notes: '',
     encryptedPassword: '',
-    encryptionAlgorithm: 'RSA'
+    encryptionAlgorithm: 'RSA-OAEP'
   };
 
   entries: PasswordEntry[] = [];
+  users: UserOption[] = [];
+
   successMessage = '';
   errorMessage = '';
   privateKeyPem = '';
 
   constructor(
     private router: Router,
-    private passwordService: PasswordManagerService
+    private passwordService: PasswordManagerService,
+    private authService: AuthService
   ) {}
+
+  ngOnInit(): void {
+    this.loadEntries();
+    this.loadUsers();
+  }
 
   goBack(): void {
     this.router.navigate(['/dashboard']);
@@ -38,18 +46,27 @@ export class PasswordManagerComponent implements OnInit {
     try {
       const plainPassword = this.entry.encryptedPassword;
 
-    if (!this.entry.siteName || !this.entry.username || !plainPassword) {
-      this.errorMessage = 'Popunite sva obavezna polja.';
-      this.successMessage = '';
-      return;
-    }
+      if (!this.entry.siteName || !this.entry.username || !plainPassword) {
+        this.errorMessage = 'Popunite sva obavezna polja.';
+        this.successMessage = '';
+        return;
+      }
 
-    const encrypted = await this.encryptPassword(plainPassword);
+      const userId = this.authService.getUserId();
+
+      if (!userId) {
+        this.errorMessage = 'Nije pronađen ID ulogovanog korisnika.';
+        this.successMessage = '';
+        return;
+      }
+
+      const publicKeyPem = await this.getPublicKeyForUser(userId);
+      const encrypted = await this.encryptPassword(plainPassword, publicKeyPem);
 
       const payload = {
         ...this.entry,
         encryptedPassword: encrypted,
-        encryptionAlgorithm: 'RSA'
+        encryptionAlgorithm: 'RSA-OAEP'
       };
 
       this.passwordService.create(payload).subscribe({
@@ -63,8 +80,9 @@ export class PasswordManagerComponent implements OnInit {
             username: '',
             notes: '',
             encryptedPassword: '',
-            encryptionAlgorithm: 'RSA'
+            encryptionAlgorithm: 'RSA-OAEP'
           };
+
           this.loadEntries();
         },
         error: () => {
@@ -74,23 +92,115 @@ export class PasswordManagerComponent implements OnInit {
       });
 
     } catch (e) {
+      console.error(e);
       this.errorMessage = 'Greška pri enkripciji.';
+      this.successMessage = '';
     }
-  }
-
-  ngOnInit(): void {
-    this.loadEntries();
   }
 
   loadEntries(): void {
     this.passwordService.getAll().subscribe({
+      next: ownedEntries => {
+        this.passwordService.getSharedEntries().subscribe({
+          next: sharedEntries => {
+            this.entries = [...ownedEntries, ...sharedEntries]
+              .filter((entry, index, array) =>
+                array.findIndex(e => e.id === entry.id) === index
+              );
+          },
+          error: () => {
+            this.errorMessage = 'Greška pri učitavanju podeljenih lozinki.';
+          }
+        });
+      },
+      error: () => {
+        this.errorMessage = 'Greška pri učitavanju lozinki.';
+      }
+    });
+  }
+
+  loadUsers(): void {
+    this.passwordService.getUsers().subscribe({
       next: (data) => {
-        this.entries = data;
+        this.users = data;
       },
       error: (err) => {
         console.error(err);
       }
     });
+  }
+
+  async shareEntry(entry: PasswordEntry): Promise<void> {
+    if (!entry.id) {
+      this.errorMessage = 'Nije pronađen ID lozinke.';
+      this.successMessage = '';
+      return;
+    }
+
+    if (!entry.selectedUserId) {
+      this.errorMessage = 'Izaberite korisnika za deljenje.';
+      this.successMessage = '';
+      return;
+    }
+
+    if (!entry.decryptedPassword) {
+      this.errorMessage = 'Prvo prikažite/dešifrujte lozinku, pa je onda podelite.';
+      this.successMessage = '';
+      return;
+    }
+
+    try {
+      entry.isSharing = true;
+
+      this.passwordService.getUserPublicKey(entry.selectedUserId).subscribe({
+        next: async (publicKeyPem) => {
+          try {
+            const encryptedForTarget = await this.encryptPassword(
+              entry.decryptedPassword as string,
+              publicKeyPem
+            );
+
+            const payload = {
+              userId: entry.selectedUserId,
+              encryptedPassword: encryptedForTarget,
+              encryptionAlgorithm: 'RSA-OAEP'
+            };
+
+            this.passwordService.sharePassword(entry.id as number, payload).subscribe({
+              next: () => {
+                this.successMessage = 'Lozinka je uspešno podeljena.';
+                this.errorMessage = '';
+                entry.isSharing = false;
+                entry.selectedUserId = undefined;
+                this.loadEntries();
+              },
+              error: (err) => {
+                console.error(err);
+                this.errorMessage = 'Greška pri deljenju lozinke.';
+                this.successMessage = '';
+                entry.isSharing = false;
+              }
+            });
+          } catch (e) {
+            console.error(e);
+            this.errorMessage = 'Greška pri enkripciji za izabranog korisnika.';
+            this.successMessage = '';
+            entry.isSharing = false;
+          }
+        },
+        error: (err) => {
+          console.error(err);
+          this.errorMessage = 'Korisnik nema validan end-entity sertifikat ili public key nije dostupan.';
+          this.successMessage = '';
+          entry.isSharing = false;
+        }
+      });
+    } catch (e) {
+      console.error(e);
+      this.errorMessage = 'Greška pri deljenju lozinke.';
+      this.successMessage = '';
+      entry.isSharing = false;
+    }
   }
 
   private async importPublicKey(pem: string): Promise<CryptoKey> {
@@ -124,15 +234,12 @@ export class PasswordManagerComponent implements OnInit {
     return bytes.buffer;
   }
 
-  private async encryptPassword(password: string): Promise<string> {
-    const publicKey = await this.importPublicKey(PUBLIC_KEY_PEM);
-
+  private async encryptPassword(password: string, publicKeyPem: string): Promise<string> {
+    const publicKey = await this.importPublicKey(publicKeyPem);
     const encoded = new TextEncoder().encode(password);
 
     const encrypted = await window.crypto.subtle.encrypt(
-      {
-        name: 'RSA-OAEP'
-      },
+      { name: 'RSA-OAEP' },
       publicKey,
       encoded
     );
@@ -158,6 +265,7 @@ export class PasswordManagerComponent implements OnInit {
 
     reader.onerror = () => {
       this.errorMessage = 'Greška pri učitavanju privatnog ključa.';
+      this.successMessage = '';
     };
 
     reader.readAsText(file);
@@ -172,7 +280,9 @@ export class PasswordManagerComponent implements OnInit {
 
     try {
       const privateKey = await this.importPrivateKey(this.privateKeyPem);
-      const encryptedPassword = entry.shares?.[0]?.encryptedPassword;
+
+      const myShare = entry.shares?.[0];
+      const encryptedPassword = myShare?.encryptedPassword;
 
       if (!encryptedPassword) {
         this.errorMessage = 'Za ovaj unos ne postoji enkriptovana lozinka.';
@@ -241,5 +351,14 @@ export class PasswordManagerComponent implements OnInit {
 
   hidePassword(entry: PasswordEntry): void {
     entry.decryptedPassword = undefined;
+  }
+
+  private getPublicKeyForUser(userId: number): Promise<string> {
+    return new Promise((resolve, reject) => {
+      this.passwordService.getUserPublicKey(userId).subscribe({
+        next: (publicKeyPem) => resolve(publicKeyPem),
+        error: (err) => reject(err)
+      });
+    });
   }
 }
