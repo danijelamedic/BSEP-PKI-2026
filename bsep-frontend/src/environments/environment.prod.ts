@@ -1,4 +1,5 @@
 export const environment = {
   production: true,
-  recaptchaSiteKey: '6LfScfksAAAAJDGv69DJWjlkQm985sIKWUzUJiO'
+  apiUrl: 'https://localhost:8443',
+  turnstileSiteKey: '0x4AAAAAADVEg7x00nEzU2cn'
 };

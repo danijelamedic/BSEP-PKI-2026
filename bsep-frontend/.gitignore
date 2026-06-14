@@ -43,6 +43,8 @@ Thumbs.db
 
 #Keys
 *.pem
+*.key
+*.crt
 
 # Keystore files 
 keystores/
