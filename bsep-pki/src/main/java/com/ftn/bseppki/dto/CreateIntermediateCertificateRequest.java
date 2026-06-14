@@ -32,6 +32,8 @@ public class CreateIntermediateCertificateRequest {
     @NotBlank
     private String issuerSerialNumber;
 
+    private Long templateId;
+
     private List<String> keyUsages = new ArrayList<>();
 
     private boolean subjectKeyIdentifier;

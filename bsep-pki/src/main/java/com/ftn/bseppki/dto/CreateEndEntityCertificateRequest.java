@@ -40,4 +40,6 @@ public class CreateEndEntityCertificateRequest {
 
     private String ownerEmail;
 
+    private Long templateId;
+
 }

@@ -5,9 +5,11 @@ import com.ftn.bseppki.dto.CreateEndEntityCertificateRequest;
 import com.ftn.bseppki.dto.CreateIntermediateCertificateRequest;
 import com.ftn.bseppki.dto.CreateRootCertificateRequest;
 import com.ftn.bseppki.model.Certificate;
+import com.ftn.bseppki.model.CertificateTemplate;
 import com.ftn.bseppki.model.KeystorePassword;
 import com.ftn.bseppki.model.User;
 import com.ftn.bseppki.repository.CertificateRepository;
+import com.ftn.bseppki.repository.CertificateTemplateRepository;
 import com.ftn.bseppki.repository.KeystorePasswordRepository;
 import com.ftn.bseppki.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -62,6 +64,7 @@ public class CertificateService {
 
     private final CertificateRepository certificateRepository;
     private final KeystorePasswordRepository keystorePasswordRepository;
+    private final CertificateTemplateRepository templateRepository;
     private final UserRepository userRepository;
     private final KeystoreService keystoreService;
     private final KeystorePasswordService keystorePasswordService;
@@ -112,6 +115,18 @@ public class CertificateService {
         try {
             validateAdminOrCaUser(adminEmail);
             User owner = resolveOwner(adminEmail, request.getOwnerEmail());
+
+            User currentUser = userRepository.findByEmail(adminEmail)
+                    .orElseThrow(() -> new RuntimeException("Korisnik nije pronađen"));
+
+            validateTemplatePolicy(
+                    request.getTemplateId(),
+                    request.getIssuerSerialNumber(),
+                    request.getCommonName(),
+                    request.getValidityYears(),
+                    request.getKeyUsages(),
+                    currentUser
+            );
 
             Certificate issuerEntity = certificateRepository
                     .findBySerialNumber(request.getIssuerSerialNumber())
@@ -183,6 +198,18 @@ try {
         try {
             validateAdminOrCaUser(adminEmail);
             User owner = resolveOwner(adminEmail, request.getOwnerEmail());
+
+            User currentUser = userRepository.findByEmail(adminEmail)
+                    .orElseThrow(() -> new RuntimeException("Korisnik nije pronađen"));
+
+            validateTemplatePolicy(
+                    request.getTemplateId(),
+                    request.getIssuerSerialNumber(),
+                    request.getCommonName(),
+                    request.getValidityYears(),
+                    request.getKeyUsages(),
+                    currentUser
+            );
 
             Certificate issuerEntity = certificateRepository
                     .findBySerialNumber(request.getIssuerSerialNumber())
@@ -804,5 +831,48 @@ try {
         return "-----BEGIN PUBLIC KEY-----\n" +
                 Base64.getMimeEncoder(64, new byte[]{'\n'}).encodeToString(encodedPublicKey) +
                 "\n-----END PUBLIC KEY-----";
+    }
+
+    private void validateTemplatePolicy(
+            Long templateId,
+            String issuerSerialNumber,
+            String commonName,
+            int validityYears,
+            List<String> requestedKeyUsages,
+            User currentUser
+    ) {
+        if (templateId == null) {
+            return;
+        }
+
+        CertificateTemplate template = templateRepository.findById(templateId)
+                .orElseThrow(() -> new RuntimeException("Šablon nije pronađen"));
+
+        if (currentUser.getRole() != User.Role.ADMIN &&
+                !template.getOwner().getId().equals(currentUser.getId())) {
+            throw new RuntimeException("Nemate pravo da koristite ovaj šablon");
+        }
+
+        if (!template.getIssuerSerialNumber().equals(issuerSerialNumber)) {
+            throw new RuntimeException("Izabrani issuer se ne poklapa sa issuerom iz šablona");
+        }
+
+        if (template.getCnRegex() != null && !template.getCnRegex().isBlank()) {
+            if (!commonName.matches(template.getCnRegex())) {
+                throw new RuntimeException("Common Name ne odgovara politici šablona");
+            }
+        }
+
+        if (template.getMaxValidityYears() != null && validityYears > template.getMaxValidityYears()) {
+            throw new RuntimeException("Trajanje sertifikata prevazilazi maksimalno trajanje iz šablona");
+        }
+
+        if (requestedKeyUsages != null && !requestedKeyUsages.isEmpty()) {
+            for (String usage : requestedKeyUsages) {
+                if (!template.getKeyUsages().contains(usage)) {
+                    throw new RuntimeException("Key Usage nije dozvoljen šablonom: " + usage);
+                }
+            }
+        }
     }
 }
