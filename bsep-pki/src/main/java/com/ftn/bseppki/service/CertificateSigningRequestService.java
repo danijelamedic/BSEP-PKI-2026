@@ -50,43 +50,68 @@ public class CertificateSigningRequestService {
     private final UserRepository userRepository;
     private final CertificateRepository certificateRepository;
     private final CertificateService certificateService;
+    private final AuditLogService auditLogService;
 
     @Transactional
     public CsrResponseDTO createCsrRequest(CreateCsrRequestDTO request, String userEmail) {
-        User user = userRepository.findByEmail(userEmail)
-                .orElseThrow(() -> new RuntimeException("Korisnik nije pronađen"));
 
-        Certificate issuerCertificate = certificateRepository.findById(request.getIssuerCertificateId())
-                .orElseThrow(() -> new RuntimeException("Issuer sertifikat nije pronađen"));
+        try {
 
-        if (request.getValidityDays() == null || request.getValidityDays() <= 0) {
-            throw new RuntimeException("Validity days mora biti veci od 0");
+            User user = userRepository.findByEmail(userEmail)
+                    .orElseThrow(() -> new RuntimeException("Korisnik nije pronađen"));
+
+            Certificate issuerCertificate = certificateRepository.findById(request.getIssuerCertificateId())
+                    .orElseThrow(() -> new RuntimeException("Issuer sertifikat nije pronađen"));
+
+            if (request.getValidityDays() == null || request.getValidityDays() <= 0) {
+                throw new RuntimeException("Validity days mora biti veci od 0");
+            }
+
+            if (issuerCertificate.isRevoked()) {
+                throw new RuntimeException("Nije moguće izabrati povučen sertifikat kao issuer");
+            }
+
+            CertificateSigningRequest csr = new CertificateSigningRequest();
+            csr.setCsrPem(request.getCsrPem());
+            csr.setRequestedBy(user);
+            csr.setIssuerCertificate(issuerCertificate);
+            csr.setValidityDays(request.getValidityDays());
+
+            PKCS10CertificationRequest parsedCsr = parseCsr(request.getCsrPem());
+            validateCsrSignature(parsedCsr);
+            X500Name subject = parsedCsr.getSubject();
+
+            csr.setCommonName(getX500Value(subject, BCStyle.CN));
+            csr.setOrganization(getX500Value(subject, BCStyle.O));
+            csr.setOrganizationalUnit(getX500Value(subject, BCStyle.OU));
+            csr.setCountry(getX500Value(subject, BCStyle.C));
+            csr.setLocality(getX500Value(subject, BCStyle.L));
+            csr.setState(getX500Value(subject, BCStyle.ST));
+            csr.setEmail(getX500Value(subject, BCStyle.EmailAddress));
+
+            CertificateSigningRequest saved = csrRepository.save(csr);
+
+            auditLogService.log(
+                    "CREATE_CSR",
+                    userEmail,
+                    "SUCCESS",
+                    "CSR ID=" + saved.getId()
+                            + ", CN=" + saved.getCommonName()
+            );
+
+            return toResponse(saved);
+
+        } catch (Exception e) {
+
+            auditLogService.log(
+                    "CREATE_CSR",
+                    userEmail,
+                    "FAILURE",
+                    e.getMessage()
+            );
+
+            throw e;
         }
-
-        if (issuerCertificate.isRevoked()) {
-            throw new RuntimeException("Nije moguće izabrati povučen sertifikat kao issuer");
-        }
-
-        CertificateSigningRequest csr = new CertificateSigningRequest();
-        csr.setCsrPem(request.getCsrPem());
-        csr.setRequestedBy(user);
-        csr.setIssuerCertificate(issuerCertificate);
-        csr.setValidityDays(request.getValidityDays());
-
-        PKCS10CertificationRequest parsedCsr = parseCsr(request.getCsrPem());
-        validateCsrSignature(parsedCsr);
-        X500Name subject = parsedCsr.getSubject();
-
-        csr.setCommonName(getX500Value(subject, BCStyle.CN));
-        csr.setOrganization(getX500Value(subject, BCStyle.O));
-        csr.setOrganizationalUnit(getX500Value(subject, BCStyle.OU));
-        csr.setCountry(getX500Value(subject, BCStyle.C));
-        csr.setLocality(getX500Value(subject, BCStyle.L));
-        csr.setState(getX500Value(subject, BCStyle.ST));
-        csr.setEmail(getX500Value(subject, BCStyle.EmailAddress));
-
-        CertificateSigningRequest saved = csrRepository.save(csr);
-        return toResponse(saved);
     }
 
     private PKCS10CertificationRequest parseCsr(String csrPem) {
@@ -199,6 +224,14 @@ public class CertificateSigningRequestService {
         csr.setProcessedAt(LocalDateTime.now());
 
         csrRepository.save(csr);
+
+        auditLogService.log(
+                "REJECT_CSR",
+                email,
+                "SUCCESS",
+                "CSR ID=" + csr.getId()
+                        + ", reason=" + reason
+        );
 
         return toResponse(csr);
     }
@@ -329,10 +362,30 @@ public class CertificateSigningRequestService {
 
             csrRepository.save(csr);
 
+            auditLogService.log(
+                    "APPROVE_CSR",
+                    email,
+                    "SUCCESS",
+                    "CSR ID=" + csr.getId()
+                            + ", serial="
+                            + savedCertificate.getSerialNumber()
+            );
+
             return toResponse(csr);
 
         } catch (Exception e) {
-            throw new RuntimeException("Greška pri odobravanju CSR zahteva", e);
+
+            auditLogService.log(
+                    "APPROVE_CSR",
+                    email,
+                    "FAILURE",
+                    e.getMessage()
+            );
+
+            throw new RuntimeException(
+                    "Greška pri odobravanju CSR zahteva",
+                    e
+            );
         }
     }
 

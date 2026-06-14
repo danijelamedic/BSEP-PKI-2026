@@ -21,40 +21,70 @@ public class CertificateTemplateService {
     private final CertificateTemplateRepository templateRepository;
     private final UserRepository userRepository;
     private final CertificateRepository certificateRepository;
+    private final AuditLogService auditLogService;
 
     public CertificateTemplateResponseDTO create(CreateCertificateTemplateRequestDTO request, String email) {
-        User user = validateCaOrAdmin(email);
+        try {
+            User user = validateCaOrAdmin(email);
 
-        Certificate issuer = certificateRepository.findBySerialNumber(request.getIssuerSerialNumber())
-                .orElseThrow(() -> new RuntimeException("Issuer sertifikat nije pronađen"));
+            Certificate issuer = certificateRepository.findBySerialNumber(request.getIssuerSerialNumber())
+                    .orElseThrow(() -> new RuntimeException("Issuer sertifikat nije pronađen"));
 
-        if (issuer.isRevoked()) {
-            throw new RuntimeException("Issuer sertifikat je povučen");
+            if (issuer.isRevoked()) {
+                throw new RuntimeException("Issuer sertifikat je povučen");
+            }
+
+            if (issuer.getValidTo().isBefore(LocalDateTime.now())) {
+                throw new RuntimeException("Issuer sertifikat je istekao");
+            }
+
+            if (!"ROOT".equals(issuer.getCertType()) && !"INTERMEDIATE".equals(issuer.getCertType())) {
+                throw new RuntimeException("Issuer mora biti CA sertifikat");
+            }
+
+            CertificateTemplate template = new CertificateTemplate();
+            template.setName(request.getName());
+            template.setIssuerSerialNumber(request.getIssuerSerialNumber());
+            template.setCnRegex(request.getCnRegex());
+            template.setSanRegex(request.getSanRegex());
+            template.setMaxValidityYears(request.getMaxValidityYears());
+            template.setKeyUsages(request.getKeyUsages());
+            template.setExtendedKeyUsages(request.getExtendedKeyUsages());
+            template.setOwner(user);
+
+            CertificateTemplate savedTemplate =
+                    templateRepository.save(template);
+
+            auditLogService.log(
+                    "CREATE_TEMPLATE",
+                    email,
+                    "SUCCESS",
+                    "Template ID=" + savedTemplate.getId()
+                            + ", name=" + savedTemplate.getName()
+            );
+
+            return toResponse(savedTemplate);
+        } catch (Exception e) {
+            auditLogService.log(
+                    "CREATE_TEMPLATE",
+                    email,
+                    "FAILURE",
+                    e.getMessage()
+            );
+
+            throw e;
         }
-
-        if (issuer.getValidTo().isBefore(LocalDateTime.now())) {
-            throw new RuntimeException("Issuer sertifikat je istekao");
-        }
-
-        if (!"ROOT".equals(issuer.getCertType()) && !"INTERMEDIATE".equals(issuer.getCertType())) {
-            throw new RuntimeException("Issuer mora biti CA sertifikat");
-        }
-
-        CertificateTemplate template = new CertificateTemplate();
-        template.setName(request.getName());
-        template.setIssuerSerialNumber(request.getIssuerSerialNumber());
-        template.setCnRegex(request.getCnRegex());
-        template.setSanRegex(request.getSanRegex());
-        template.setMaxValidityYears(request.getMaxValidityYears());
-        template.setKeyUsages(request.getKeyUsages());
-        template.setExtendedKeyUsages(request.getExtendedKeyUsages());
-        template.setOwner(user);
-
-        return toResponse(templateRepository.save(template));
     }
 
     public List<CertificateTemplateResponseDTO> getMyTemplates(String email) {
         User user = validateCaOrAdmin(email);
+
+//        auditLogService.log(
+//                "VIEW_TEMPLATES",
+//                email,
+//                "SUCCESS",
+//                "User viewed certificate templates"
+//        );
 
         if (user.getRole() == User.Role.ADMIN) {
             return templateRepository.findAll()
@@ -77,8 +107,23 @@ public class CertificateTemplateService {
 
         if (user.getRole() != User.Role.ADMIN &&
                 !template.getOwner().getId().equals(user.getId())) {
+
+            auditLogService.log(
+                    "VIEW_TEMPLATE",
+                    email,
+                    "FAILURE",
+                    "Unauthorized access, templateId=" + id
+            );
+
             throw new RuntimeException("Nemate pravo pristupa ovom šablonu");
         }
+
+        auditLogService.log(
+                "VIEW_TEMPLATE",
+                email,
+                "SUCCESS",
+                "Template ID=" + template.getId()
+        );
 
         return toResponse(template);
     }
