@@ -9,6 +9,9 @@ import {
   CreateEndEntityCertificateRequest
 } from './certificate.service';
 
+import { CertificateTemplateService } from '../templates/certificate-template.service';
+import { CertificateTemplateResponse } from '../templates/certificate-template.model';
+
 export type UserRole = 'ADMIN' | 'CA_USER' | 'END_USER';
 
 @Component({
@@ -24,6 +27,7 @@ export class DashboardComponent implements OnInit {
 
   certificates: CertificateResponse[] = [];
   issuerCertificates: CertificateResponse[] = [];
+  certificateTemplates: CertificateTemplateResponse[] = [];
   selectedCertificate: CertificateResponse | null = null;
   selectedCertificateDetails: CertificateResponse | null = null;
   loadingCerts = false;
@@ -99,7 +103,8 @@ export class DashboardComponent implements OnInit {
   constructor(
     private authService: AuthService,
     private router: Router,
-    private certService: CertificateService
+    private certService: CertificateService,
+    private templateService: CertificateTemplateService
   ) {}
 
   ngOnInit(): void {
@@ -119,6 +124,7 @@ export class DashboardComponent implements OnInit {
 
     this.loadCertificates();
     this.loadIssuerCertificates();
+    this.loadCertificateTemplates();
   }
 
   loadCertificates(): void {
@@ -146,6 +152,21 @@ export class DashboardComponent implements OnInit {
       },
       error: () => {
         this.issuerCertificates = [];
+      }
+    });
+  }
+
+  loadCertificateTemplates(): void {
+    if (this.userRole !== 'CA_USER') {
+      return;
+    }
+
+    this.templateService.getMyTemplates().subscribe({
+      next: (templates) => {
+        this.certificateTemplates = templates;
+      },
+      error: () => {
+        this.certificateTemplates = [];
       }
     });
   }
@@ -219,6 +240,7 @@ export class DashboardComponent implements OnInit {
           country: '',
           validityYears: 1,
           issuerSerialNumber: '',
+          templateId: undefined,
           keyUsages: [],
           subjectKeyIdentifier: false,
           authorityKeyIdentifier: false
@@ -260,6 +282,7 @@ export class DashboardComponent implements OnInit {
           country: '',
           validityYears: 1,
           issuerSerialNumber: '',
+          templateId: undefined,
           keyUsages: [],
           subjectKeyIdentifier: false,
           authorityKeyIdentifier: false
@@ -287,6 +310,31 @@ export class DashboardComponent implements OnInit {
   isCaKeyUsageSelected(formName: 'intermediate' | 'endEntity', keyUsage: string): boolean {
     const currentValues: string[] = (formName === 'intermediate' ? this.intermediateForm : this.endEntityForm).keyUsages ?? [];
     return currentValues.includes(keyUsage);
+  }
+
+  applyTemplate(formName: 'intermediate' | 'endEntity', templateId: number | string): void {
+    const id = Number(templateId);
+
+    if (!id) {
+      if (formName === 'intermediate') {
+        this.intermediateForm.templateId = undefined;
+      } else {
+        this.endEntityForm.templateId = undefined;
+      }
+      return;
+    }
+
+    const template = this.certificateTemplates.find(t => t.id === id);
+    if (!template) {
+      return;
+    }
+
+    const form = formName === 'intermediate' ? this.intermediateForm : this.endEntityForm;
+
+    form.templateId = template.id;
+    form.issuerSerialNumber = template.issuerSerialNumber;
+    form.validityYears = template.maxValidityYears;
+    form.keyUsages = [...template.keyUsages];
   }
 
   downloadCertificate(serial: string, commonName: string): void {
@@ -421,5 +469,13 @@ export class DashboardComponent implements OnInit {
 
   formatChainPath(chainPath?: string[]): string {
     return chainPath?.length ? chainPath.join(' -> ') : 'Nije dostupno';
+  }
+
+  issuerExists(serialNumber: string | undefined): boolean {
+    if (!serialNumber) {
+      return false;
+    }
+
+    return this.issuerCertificates.some(c => c.serialNumber === serialNumber);
   }
 }

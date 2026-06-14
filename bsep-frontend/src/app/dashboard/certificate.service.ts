@@ -65,6 +65,7 @@ export interface CreateIntermediateCertificateRequest {
   country: string;
   validityYears: number;
   issuerSerialNumber: string;
+  templateId?: number;
   keyUsages: string[];
   subjectKeyIdentifier: boolean;
   authorityKeyIdentifier: boolean;
@@ -78,6 +79,7 @@ export interface CreateEndEntityCertificateRequest {
   country: string;
   validityYears: number;
   issuerSerialNumber: string;
+  templateId?: number;
   keyUsages: string[];
   subjectKeyIdentifier: boolean;
   authorityKeyIdentifier: boolean;
