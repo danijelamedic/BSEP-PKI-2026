@@ -17,12 +17,20 @@ public class AdminService {
     private final PasswordEncoder passwordEncoder;
     private final EmailService emailService;
     private final KeystorePasswordService keystorePasswordService;
+    private final AuditLogService auditLogService;
 
     private static final String CHARSET =
             "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%";
 
     public void createCaUser(CreateCaUserRequest request) {
         if (userRepository.existsByEmail(request.getEmail())) {
+            auditLogService.log(
+                    "CREATE_CA_USER",
+                    request.getEmail(),
+                    "FAILURE",
+                    "Email already exists"
+            );
+
             throw new RuntimeException("Korisnik sa tim emailom već postoji");
         }
 
@@ -41,6 +49,16 @@ public class AdminService {
         keystorePasswordService.ensureUserKeystoreKey(user);
 
         emailService.sendCaUserWelcomeEmail(user.getEmail(), rawPassword);
+
+        auditLogService.log(
+                "CREATE_CA_USER",
+                request.getEmail(),
+                "SUCCESS",
+                "Created CA user ID="
+                        + user.getId()
+                        + ", email="
+                        + user.getEmail()
+        );
     }
 
     private String generateRandomPassword(int length) {

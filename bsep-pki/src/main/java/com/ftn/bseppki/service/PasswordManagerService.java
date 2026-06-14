@@ -21,13 +21,16 @@ public class PasswordManagerService {
     private final UserRepository userRepository;
     private final PasswordEntryRepository passwordEntryRepository;
     private final PasswordShareRepository passwordShareRepository;
+    private final AuditLogService auditLogService;
 
     public PasswordManagerService(UserRepository userRepository,
                                   PasswordEntryRepository passwordEntryRepository,
-                                  PasswordShareRepository passwordShareRepository) {
+                                  PasswordShareRepository passwordShareRepository,
+                                  AuditLogService auditLogService) {
         this.userRepository = userRepository;
         this.passwordEntryRepository = passwordEntryRepository;
         this.passwordShareRepository = passwordShareRepository;
+        this.auditLogService = auditLogService;
     }
 
     @Transactional
@@ -77,6 +80,14 @@ public class PasswordManagerService {
         response.setCreatedAt(savedEntry.getCreatedAt());
         response.setUpdatedAt(savedEntry.getUpdatedAt());
         response.setShares(List.of(shareResponse));
+
+        auditLogService.log(
+                "CREATE_PASSWORD_ENTRY",
+                email,
+                "SUCCESS",
+                "Entry ID=" + savedEntry.getId()
+                        + ", site=" + savedEntry.getSiteName()
+        );
 
         return response;
     }
@@ -139,6 +150,13 @@ public class PasswordManagerService {
                 .anyMatch(share -> share.getUser().getId().equals(user.getId()));
 
         if (!hasAccess) {
+            auditLogService.log(
+                    "VIEW_PASSWORD_ENTRY",
+                    email,
+                    "FAILURE",
+                    "Unauthorized access attempt, entryId=" + entryId
+            );
+
             log.warn("Unauthorized access attempt to password entryId={} by userId={}", entryId, user.getId());
             throw new RuntimeException("You do not have access to this password entry");
         }
@@ -161,6 +179,13 @@ public class PasswordManagerService {
                 .orElseThrow(() -> new RuntimeException("Entry not found"));
 
         if (!entry.getOwner().getId().equals(owner.getId())) {
+            auditLogService.log(
+                    "SHARE_PASSWORD",
+                    ownerEmail,
+                    "FAILURE",
+                    "Unauthorized share attempt, entryId=" + entryId
+            );
+
             log.warn("Unauthorized share attempt. entryId={}, userId={}", entryId, owner.getId());
             throw new RuntimeException("Only the owner can share this password");
         }
@@ -187,6 +212,14 @@ public class PasswordManagerService {
         share.setCreatedBy(owner);
 
         passwordShareRepository.save(share);
+
+        auditLogService.log(
+                "SHARE_PASSWORD",
+                ownerEmail,
+                "SUCCESS",
+                "Entry ID=" + entryId
+                        + ", sharedWithUserId=" + request.getUserId()
+        );
 
         log.info("Password shared successfully, entryId={}, ownerId={}, sharedWithUserId={}",
                 entryId, owner.getId(), request.getUserId());
@@ -236,6 +269,13 @@ public class PasswordManagerService {
                 .orElseThrow(() -> new RuntimeException("Entry not found"));
 
         if (!entry.getOwner().getId().equals(owner.getId())) {
+            auditLogService.log(
+                    "DELETE_PASSWORD_SHARE",
+                    ownerEmail,
+                    "FAILURE",
+                    "Unauthorized delete share attempt, entryId=" + entryId
+            );
+
             throw new RuntimeException("Only the owner can remove password shares");
         }
 
@@ -249,6 +289,14 @@ public class PasswordManagerService {
                 ));
 
         passwordShareRepository.delete(share);
+
+        auditLogService.log(
+                "DELETE_PASSWORD_SHARE",
+                ownerEmail,
+                "SUCCESS",
+                "Entry ID=" + entryId
+                        + ", removedUserId=" + userId
+        );
 
         log.info("Share deleted successfully for entryId={} and userId={}", entryId, userId);
     }

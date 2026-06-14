@@ -68,6 +68,7 @@ public class CertificateService {
     private final UserRepository userRepository;
     private final KeystoreService keystoreService;
     private final KeystorePasswordService keystorePasswordService;
+    private final AuditLogService auditLogService;
 
     static {
         Security.addProvider(new BouncyCastleProvider());
@@ -103,8 +104,23 @@ public class CertificateService {
                     buildKeystorePasswordEntity(owner, alias, encryptedPassword)
             );
 
+            auditLogService.log(
+                    "CREATE_ROOT_CERTIFICATE",
+                    adminEmail,
+                    "SUCCESS",
+                    "Serial=" + savedCertificate.getSerialNumber()
+                            + ", CN=" + savedCertificate.getCommonName()
+            );
+
             return toCertificateResponse(savedCertificate);
         } catch (Exception e) {
+            auditLogService.log(
+                    "CREATE_ROOT_CERTIFICATE",
+                    adminEmail,
+                    "FAILURE",
+                    e.getMessage()
+            );
+
             throw new RuntimeException("Greska pri kreiranju root sertifikata: " + e.getMessage(), e);
         }
     }
@@ -146,11 +162,11 @@ public class CertificateService {
             PrivateKey issuerPrivateKey = (PrivateKey) issuerKs.getKey(issuerAlias, issuerPassword.toCharArray());
             X509Certificate issuerCert = (X509Certificate) issuerKs.getCertificate(issuerAlias);
 
-try {
-    issuerCert.checkValidity();
-} catch (Exception e) {
-    throw new RuntimeException("Issuer sertifikat nije validan");
-}
+            try {
+                issuerCert.checkValidity();
+            } catch (Exception e) {
+                throw new RuntimeException("Issuer sertifikat nije validan");
+            }
 
             KeyPair keyPair = generateKeyPair();
             X500Name subject = buildSubjectFromIntermediateRequest(request);
@@ -186,8 +202,23 @@ try {
             keystorePasswordRepository.save(
                     buildKeystorePasswordEntity(owner, alias, encryptedPassword));
 
+            auditLogService.log(
+                    "CREATE_INTERMEDIATE_CERTIFICATE",
+                    adminEmail,
+                    "SUCCESS",
+                    "Serial=" + savedCert.getSerialNumber()
+                            + ", CN=" + savedCert.getCommonName()
+            );
+
             return toCertificateResponse(savedCert);
         } catch (Exception e) {
+
+            auditLogService.log(
+                    "CREATE_INTERMEDIATE_CERTIFICATE",
+                    adminEmail,
+                    "FAILURE",
+                    e.getMessage()
+            );
             throw new RuntimeException("Greška pri kreiranju intermediate sertifikata: " + e.getMessage(), e);
         }
     }
@@ -229,11 +260,11 @@ try {
             PrivateKey issuerPrivateKey = (PrivateKey) issuerKs.getKey(issuerAlias, issuerPassword.toCharArray());
             X509Certificate issuerCert = (X509Certificate) issuerKs.getCertificate(issuerAlias);
 
-try {
-    issuerCert.checkValidity();
-} catch (Exception e) {
-    throw new RuntimeException("Issuer sertifikat nije validan");
-}
+            try {
+                issuerCert.checkValidity();
+            } catch (Exception e) {
+                throw new RuntimeException("Issuer sertifikat nije validan");
+            }
 
             KeyPair keyPair = generateKeyPair();
             X500Name subject = buildSubjectFromEndEntityRequest(request);
@@ -265,8 +296,22 @@ try {
             keystorePasswordRepository.save(
                     buildKeystorePasswordEntity(owner, alias, encryptedPassword));
 
+            auditLogService.log(
+                    "CREATE_END_ENTITY_CERTIFICATE",
+                    adminEmail,
+                    "SUCCESS",
+                    "Serial=" + savedCert.getSerialNumber()
+                            + ", CN=" + savedCert.getCommonName()
+            );
+
             return toCertificateResponse(savedCert);
         } catch (Exception e) {
+            auditLogService.log(
+                    "CREATE_END_ENTITY_CERTIFICATE",
+                    adminEmail,
+                    "FAILURE",
+                    e.getMessage()
+            );
             throw new RuntimeException("Greška pri kreiranju end-entity sertifikata: " + e.getMessage(), e);
         }
     }
@@ -325,8 +370,25 @@ try {
                 .orElseThrow(() -> new RuntimeException("Sertifikat nije pronađen"));
 
         if (!canUserAccessCertificate(user, cert)) {
-            throw new RuntimeException("Nemate pravo pristupa traženom sertifikatu");
+
+            auditLogService.log(
+                    "DOWNLOAD_CERTIFICATE",
+                    email,
+                    "FAILURE",
+                    "Access denied"
+            );
+
+            throw new RuntimeException(
+                    "Nemate pravo pristupa traženom sertifikatu"
+            );
         }
+
+        auditLogService.log(
+                "DOWNLOAD_CERTIFICATE",
+                email,
+                "SUCCESS",
+                "Serial=" + serialNumber
+        );
 
         return keystoreService.loadCertificateBytesFromKeystore(cert.getKeystoreAlias());
     }
