@@ -7,11 +7,13 @@ import {
   CreateCertificateTemplateRequest
 } from './certificate-template.model';
 
+import { environment } from '../../environments/environment';
+
 @Injectable({
   providedIn: 'root'
 })
 export class CertificateTemplateService {
-  private api = 'http://localhost:8080/api/templates';
+  private api = `${environment.apiUrl}/api/templates`;
 
   constructor(
     private http: HttpClient,

@@ -100,19 +100,20 @@ export class PasswordManagerComponent implements OnInit {
 
   loadEntries(): void {
     this.passwordService.getAll().subscribe({
-      next: (ownedEntries) => {
+      next: ownedEntries => {
         this.passwordService.getSharedEntries().subscribe({
-          next: (sharedEntries) => {
-            this.entries = [...ownedEntries, ...sharedEntries];
+          next: sharedEntries => {
+            this.entries = [...ownedEntries, ...sharedEntries]
+              .filter((entry, index, array) =>
+                array.findIndex(e => e.id === entry.id) === index
+              );
           },
-          error: (err) => {
-            console.error(err);
-            this.entries = ownedEntries;
+          error: () => {
+            this.errorMessage = 'Greška pri učitavanju podeljenih lozinki.';
           }
         });
       },
-      error: (err) => {
-        console.error(err);
+      error: () => {
         this.errorMessage = 'Greška pri učitavanju lozinki.';
       }
     });
