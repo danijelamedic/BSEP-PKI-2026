@@ -1,9 +1,11 @@
 package com.ftn.bseppki.service;
 
 import com.ftn.bseppki.dto.ForgotPasswordRequest;
+import com.ftn.bseppki.dto.LoginResponse;
 import com.ftn.bseppki.dto.LoginRequest;
 import com.ftn.bseppki.dto.RegisterRequest;
 import com.ftn.bseppki.dto.ResetPasswordRequest;
+import com.ftn.bseppki.dto.TwoFactorLoginRequest;
 import com.ftn.bseppki.model.ActivationToken;
 import com.ftn.bseppki.model.User;
 import com.ftn.bseppki.repository.ActivationTokenRepository;
@@ -34,6 +36,7 @@ public class AuthService {
     private final JwtService jwtService;
     private final RestTemplate restTemplate;
     private final AuditLogService auditLogService;
+    private final TwoFactorService twoFactorService;
 
     @Value("${recaptcha.secret-key}")
     private String recaptchaSecretKey;
@@ -128,7 +131,7 @@ public class AuthService {
         );
     }
 
-    public String login(LoginRequest request) {
+    public LoginResponse login(LoginRequest request) {
         try {
             verifyRecaptcha(request.getRecaptchaToken());
 
@@ -155,6 +158,19 @@ public class AuthService {
                 throw new RuntimeException("Pogrešan email ili lozinka");
             }
 
+            if (user.isTwoFactorEnabled()) {
+                String twoFactorToken = jwtService.generateTwoFactorToken(user);
+
+                auditLogService.log(
+                        "LOGIN",
+                        user.getEmail(),
+                        "SUCCESS",
+                        "Password accepted, 2FA required"
+                );
+
+                return new LoginResponse(true, null, twoFactorToken);
+            }
+
             String jwt = jwtService.generateToken(user);
 
             auditLogService.log(
@@ -164,7 +180,7 @@ public class AuthService {
                     "User logged in successfully"
             );
 
-            return jwt;
+            return new LoginResponse(false, jwt, null);
 
         } catch (RuntimeException e) {
             if (!"Nalog nije aktiviran".equals(e.getMessage())
@@ -178,6 +194,29 @@ public class AuthService {
             }
             throw e;
         }
+    }
+
+    public LoginResponse loginWithTwoFactor(TwoFactorLoginRequest request) {
+        String email = jwtService.extractTwoFactorEmail(request.getTwoFactorToken());
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("Korisnik nije pronađen"));
+
+        if (!user.isActive()) {
+            throw new RuntimeException("Nalog nije aktiviran");
+        }
+
+        if (!user.isTwoFactorEnabled()) {
+            throw new RuntimeException("2FA nije uključen za ovaj nalog");
+        }
+
+        if (!twoFactorService.verifyCode(user, request.getCode())) {
+            auditLogService.log("2FA_LOGIN", user.getEmail(), "FAILURE", "Invalid 2FA code");
+            throw new RuntimeException("2FA kod nije validan");
+        }
+
+        String jwt = jwtService.generateToken(user);
+        auditLogService.log("2FA_LOGIN", user.getEmail(), "SUCCESS", "2FA login completed");
+        return new LoginResponse(false, jwt, null);
     }
 
     private void verifyRecaptcha(String token) {

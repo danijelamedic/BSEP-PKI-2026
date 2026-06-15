@@ -1,9 +1,11 @@
 package com.ftn.bseppki.controller;
 
 import com.ftn.bseppki.dto.ForgotPasswordRequest;
+import com.ftn.bseppki.dto.LoginResponse;
 import com.ftn.bseppki.dto.LoginRequest;
 import com.ftn.bseppki.dto.RegisterRequest;
 import com.ftn.bseppki.dto.ResetPasswordRequest;
+import com.ftn.bseppki.dto.TwoFactorLoginRequest;
 import com.ftn.bseppki.service.AuthService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -34,9 +36,13 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request) {
-        String token = authService.login(request);
-        return ResponseEntity.ok(Map.of("token", token));
+    public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
+        return ResponseEntity.ok(authService.login(request));
+    }
+
+    @PostMapping("/login/2fa")
+    public ResponseEntity<LoginResponse> loginWithTwoFactor(@Valid @RequestBody TwoFactorLoginRequest request) {
+        return ResponseEntity.ok(authService.loginWithTwoFactor(request));
     }
 
     @PostMapping("/forgot-password")

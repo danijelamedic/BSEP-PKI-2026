@@ -752,7 +752,7 @@
   align-self: flex-start;
 }
 
-.profile-panel { max-width: 480px; }
+.profile-panel { max-width: 560px; }
 
 .profile-row {
   display: flex;
@@ -816,6 +816,33 @@
 
   &:hover { background: rgba(226, 75, 74, 0.2); }
 }
+
+.two-factor-panel {
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+  margin-bottom: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.two-factor-actions,
+.two-factor-setup,
+.two-factor-disable {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  align-items: flex-start;
+}
+
+.qr-code {
+  width: 180px;
+  height: 180px;
+  border-radius: 8px;
+  background: #fff;
+  padding: 8px;
+}
+
 
 .quick-actions {
   display: flex;
