@@ -12,6 +12,9 @@ import java.util.Date;
 @Service
 public class JwtService {
 
+    private static final String TWO_FACTOR_PURPOSE = "2fa";
+    private static final long TWO_FACTOR_EXPIRATION_MS = 5 * 60 * 1000;
+
     @Value("${jwt.secret}")
     private String secret;
 
@@ -31,6 +34,17 @@ public class JwtService {
                 .compact();
     }
 
+    public String generateTwoFactorToken(User user) {
+        SecretKey key = Keys.hmacShaKeyFor(secret.getBytes());
+        return Jwts.builder()
+                .subject(user.getEmail())
+                .claim("purpose", TWO_FACTOR_PURPOSE)
+                .issuedAt(new Date())
+                .expiration(new Date(System.currentTimeMillis() + TWO_FACTOR_EXPIRATION_MS))
+                .signWith(key)
+                .compact();
+    }
+
     public String extractEmail(String token) {
         SecretKey key = Keys.hmacShaKeyFor(secret.getBytes());
         return Jwts.parser()
@@ -39,5 +53,20 @@ public class JwtService {
                 .parseSignedClaims(token)
                 .getPayload()
                 .getSubject();
+    }
+
+    public String extractTwoFactorEmail(String token) {
+        SecretKey key = Keys.hmacShaKeyFor(secret.getBytes());
+        var claims = Jwts.parser()
+                .verifyWith(key)
+                .build()
+                .parseSignedClaims(token)
+                .getPayload();
+
+        if (!TWO_FACTOR_PURPOSE.equals(claims.get("purpose", String.class))) {
+            throw new RuntimeException("Nevalidan 2FA token");
+        }
+
+        return claims.getSubject();
     }
 }

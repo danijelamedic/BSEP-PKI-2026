@@ -29,6 +29,10 @@
         <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="5" r="3" stroke="currentColor" stroke-width="1.4"/><path d="M2 14c0-3.314 2.686-5 6-5s6 1.686 6 5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
         Korisnici
       </a>
+      <a class="nav-item" [class.active]="activeSection === 'profil'" (click)="setSection('profil')">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="7" stroke="currentColor" stroke-width="1.4"/><path d="M5.5 8l1.7 1.7L11 6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Profil &amp; 2FA
+      </a>
     </nav>
 
     <div class="sidebar-footer">
@@ -45,7 +49,7 @@
       <div class="org-context">
         <span class="org-label">BSEP AUTHORITY</span>
         <span class="org-page">
-          {{ activeSection === 'pregled' ? 'Pregled' : activeSection === 'sertifikati' ? 'Svi sertifikati' : 'Korisnici' }}
+          {{ activeSection === 'pregled' ? 'Pregled' : activeSection === 'sertifikati' ? 'Svi sertifikati' : activeSection === 'korisnici' ? 'Korisnici' : 'Profil & 2FA' }}
         </span>
       </div>
       <div class="header-right">
@@ -813,6 +817,52 @@
     </div>
 
   </div>
+</div>
+
+<div class="content-area" *ngIf="activeSection === 'profil'">
+  <div class="page-hero">
+    <div>
+      <h1>Profil &amp; 2FA</h1>
+      <p class="hero-sub">Upravljanje administratorskim nalogom</p>
+    </div>
+  </div>
+
+  <article class="panel form-panel security-panel">
+    <div class="panel-header">
+      <div class="panel-title">Two-factor authentication</div>
+      <span class="panel-badge" [class.panel-badge--green]="twoFactorEnabled">
+        {{ twoFactorEnabled ? 'Uključeno' : 'Isključeno' }}
+      </span>
+    </div>
+
+    <p class="message message--success" *ngIf="twoFactorMessage">{{ twoFactorMessage }}</p>
+    <p class="message message--error" *ngIf="twoFactorError">{{ twoFactorError }}</p>
+
+    <button *ngIf="!twoFactorEnabled && !twoFactorSetup" class="submit-btn" type="button" [disabled]="twoFactorLoading" (click)="startTwoFactorSetup()">
+      {{ twoFactorLoading ? 'Pokretanje...' : 'Uključi 2FA' }}
+    </button>
+
+    <div *ngIf="!twoFactorEnabled && twoFactorSetup" class="two-factor-setup">
+      <img *ngIf="twoFactorSetup.qrCodeImage" class="qr-code" [src]="twoFactorSetup.qrCodeImage" alt="2FA QR kod" />
+      <div class="form-group">
+        <label>Kod iz aplikacije</label>
+        <input name="adminTwoFactorCode" [(ngModel)]="twoFactorCode" type="text" inputmode="numeric" maxlength="6" placeholder="123456" />
+      </div>
+      <button class="submit-btn" type="button" [disabled]="twoFactorLoading" (click)="enableTwoFactor()">
+        {{ twoFactorLoading ? 'Provera...' : 'Potvrdi i uključi' }}
+      </button>
+    </div>
+
+    <div *ngIf="twoFactorEnabled" class="two-factor-setup">
+      <div class="form-group">
+        <label>Kod za isključivanje</label>
+        <input name="adminTwoFactorDisableCode" [(ngModel)]="twoFactorDisableCode" type="text" inputmode="numeric" maxlength="6" placeholder="123456" />
+      </div>
+      <button class="submit-btn submit-btn--danger" type="button" [disabled]="twoFactorLoading" (click)="disableTwoFactor()">
+        {{ twoFactorLoading ? 'Provera...' : 'Isključi 2FA' }}
+      </button>
+    </div>
+  </article>
 </div>
   </div>
 </div>

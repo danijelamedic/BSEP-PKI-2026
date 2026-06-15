@@ -24,6 +24,13 @@ export class DashboardComponent implements OnInit {
   userRole: UserRole = 'END_USER';
   userName = 'Korisnik';
   userOrg = '';
+  twoFactorEnabled = false;
+  twoFactorLoading = false;
+  twoFactorSetup: { qrCodeUri?: string; qrCodeImage?: string } | null = null;
+  twoFactorCode = '';
+  twoFactorDisableCode = '';
+  twoFactorMessage = '';
+  twoFactorError = '';
 
   certificates: CertificateResponse[] = [];
   issuerCertificates: CertificateResponse[] = [];
@@ -125,6 +132,89 @@ export class DashboardComponent implements OnInit {
     this.loadCertificates();
     this.loadIssuerCertificates();
     this.loadCertificateTemplates();
+    this.loadTwoFactorStatus();
+  }
+
+  loadTwoFactorStatus(): void {
+    this.authService.getTwoFactorStatus().subscribe({
+      next: (status) => {
+        this.twoFactorEnabled = status.enabled === true;
+      },
+      error: () => {
+        this.twoFactorError = 'Greška pri učitavanju 2FA statusa.';
+      }
+    });
+  }
+
+  startTwoFactorSetup(): void {
+    this.twoFactorLoading = true;
+    this.twoFactorMessage = '';
+    this.twoFactorError = '';
+    this.twoFactorCode = '';
+
+    this.authService.setupTwoFactor().subscribe({
+      next: (setup) => {
+        this.twoFactorLoading = false;
+        this.twoFactorEnabled = setup.enabled === true;
+        this.twoFactorSetup = setup.enabled ? null : setup;
+        if (setup.enabled) {
+          this.twoFactorMessage = '2FA je već uključen za ovaj nalog.';
+        }
+      },
+      error: (err) => {
+        this.twoFactorLoading = false;
+        this.twoFactorError = err?.error?.error || 'Greška pri pokretanju 2FA podešavanja.';
+      }
+    });
+  }
+
+  enableTwoFactor(): void {
+    if (!/^\d{6}$/.test(this.twoFactorCode)) {
+      this.twoFactorError = 'Unesite 6-cifreni kod iz authenticator aplikacije.';
+      return;
+    }
+
+    this.twoFactorLoading = true;
+    this.twoFactorMessage = '';
+    this.twoFactorError = '';
+
+    this.authService.enableTwoFactor(this.twoFactorCode).subscribe({
+      next: () => {
+        this.twoFactorLoading = false;
+        this.twoFactorEnabled = true;
+        this.twoFactorSetup = null;
+        this.twoFactorCode = '';
+        this.twoFactorMessage = '2FA je uspešno uključen.';
+      },
+      error: (err) => {
+        this.twoFactorLoading = false;
+        this.twoFactorError = err?.error?.error || '2FA kod nije validan.';
+      }
+    });
+  }
+
+  disableTwoFactor(): void {
+    if (!/^\d{6}$/.test(this.twoFactorDisableCode)) {
+      this.twoFactorError = 'Unesite 6-cifreni kod za isključivanje 2FA.';
+      return;
+    }
+
+    this.twoFactorLoading = true;
+    this.twoFactorMessage = '';
+    this.twoFactorError = '';
+
+    this.authService.disableTwoFactor(this.twoFactorDisableCode).subscribe({
+      next: () => {
+        this.twoFactorLoading = false;
+        this.twoFactorEnabled = false;
+        this.twoFactorDisableCode = '';
+        this.twoFactorMessage = '2FA je isključen.';
+      },
+      error: (err) => {
+        this.twoFactorLoading = false;
+        this.twoFactorError = err?.error?.error || '2FA kod nije validan.';
+      }
+    });
   }
 
   loadCertificates(): void {

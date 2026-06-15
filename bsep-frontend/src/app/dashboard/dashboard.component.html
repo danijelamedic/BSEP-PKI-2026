@@ -597,7 +597,43 @@
         <div class="profile-info">
           <div class="info-row"><span>Organizacija</span><span>{{ userOrg || '-' }}</span></div>
           <div class="info-row"><span>Uloga</span><span>{{ userRole }}</span></div>
+          <div class="info-row"><span>2FA status</span><span>{{ twoFactorEnabled ? 'Uključen' : 'Isključen' }}</span></div>
         </div>
+
+        <div class="two-factor-panel">
+          <div class="section-title">Two-factor authentication</div>
+
+          <p class="message message--success" *ngIf="twoFactorMessage">{{ twoFactorMessage }}</p>
+          <p class="message message--error" *ngIf="twoFactorError">{{ twoFactorError }}</p>
+
+          <div *ngIf="!twoFactorEnabled && !twoFactorSetup" class="two-factor-actions">
+            <button class="submit-btn" type="button" [disabled]="twoFactorLoading" (click)="startTwoFactorSetup()">
+              {{ twoFactorLoading ? 'Pokretanje...' : 'Uključi 2FA' }}
+            </button>
+          </div>
+
+          <div *ngIf="!twoFactorEnabled && twoFactorSetup" class="two-factor-setup">
+            <img *ngIf="twoFactorSetup.qrCodeImage" class="qr-code" [src]="twoFactorSetup.qrCodeImage" alt="2FA QR kod" />
+            <div class="form-group">
+              <label>Kod iz aplikacije</label>
+              <input name="twoFactorCode" [(ngModel)]="twoFactorCode" type="text" inputmode="numeric" maxlength="6" placeholder="123456" />
+            </div>
+            <button class="submit-btn" type="button" [disabled]="twoFactorLoading" (click)="enableTwoFactor()">
+              {{ twoFactorLoading ? 'Provera...' : 'Potvrdi i uključi' }}
+            </button>
+          </div>
+
+          <div *ngIf="twoFactorEnabled" class="two-factor-disable">
+            <div class="form-group">
+              <label>Kod za isključivanje</label>
+              <input name="twoFactorDisableCode" [(ngModel)]="twoFactorDisableCode" type="text" inputmode="numeric" maxlength="6" placeholder="123456" />
+            </div>
+            <button class="logout-full-btn" type="button" [disabled]="twoFactorLoading" (click)="disableTwoFactor()">
+              {{ twoFactorLoading ? 'Provera...' : 'Isključi 2FA' }}
+            </button>
+          </div>
+        </div>
+
         <button class="logout-full-btn" (click)="logout()">Odjavi se</button>
       </div>
     </div>

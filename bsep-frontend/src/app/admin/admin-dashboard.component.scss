@@ -496,7 +496,40 @@
     color: #4dd49a;
     border-color: rgba(45,186,122,0.25);
   }
+
+  &--danger {
+    background: transparent;
+    color: #f07070;
+    border: 1px solid rgba(229,75,75,0.35);
+
+    &:hover:not(:disabled) {
+      background: rgba(229,75,75,0.08);
+      border-color: rgba(229,75,75,0.6);
+      box-shadow: 0 8px 24px rgba(229,75,75,0.12);
+      transform: translateY(-1px);
+    }
+  }
 }
+
+.security-panel {
+  max-width: 560px;
+}
+
+.two-factor-setup {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  align-items: flex-start;
+}
+
+.qr-code {
+  width: 180px;
+  height: 180px;
+  border-radius: 8px;
+  background: #fff;
+  padding: 8px;
+}
+
 
 
 .cert-form {
