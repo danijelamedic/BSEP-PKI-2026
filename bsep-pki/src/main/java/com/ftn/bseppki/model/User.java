@@ -40,6 +40,13 @@ public class User {
     @Column(name = "must_change_password")
     private boolean mustChangePassword = false;
 
+    @Column(name = "two_factor_enabled")
+    private boolean twoFactorEnabled = false;
+
+    @Column(name = "two_factor_secret", columnDefinition = "TEXT")
+    @JsonIgnore
+    private String twoFactorSecret;
+
     @Column(name = "encrypted_keystore_key", columnDefinition = "TEXT")
     private String encryptedKeystoreKey;
 

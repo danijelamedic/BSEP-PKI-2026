@@ -17,6 +17,10 @@ export class AuthService {
     return this.http.post(`${this.api}/login`, data);
   }
 
+  loginWithTwoFactor(twoFactorToken: string, code: string): Observable<any> {
+    return this.http.post(`${this.api}/login/2fa`, { twoFactorToken, code });
+  }
+
   forgotPassword(email: string): Observable<any> {
     return this.http.post(`${this.api}/forgot-password`, { email });
   }
@@ -83,6 +87,22 @@ export class AuthService {
 
   changePassword(newPassword: string): Observable<any> {
     return this.http.post(`${this.api}/change-password`, { newPassword });
+  }
+
+  getTwoFactorStatus(): Observable<any> {
+    return this.http.get(`${environment.apiUrl}/api/2fa/status`);
+  }
+
+  setupTwoFactor(): Observable<any> {
+    return this.http.post(`${environment.apiUrl}/api/2fa/setup`, {});
+  }
+
+  enableTwoFactor(code: string): Observable<any> {
+    return this.http.post(`${environment.apiUrl}/api/2fa/enable`, { code });
+  }
+
+  disableTwoFactor(code: string): Observable<any> {
+    return this.http.post(`${environment.apiUrl}/api/2fa/disable`, { code });
   }
 
   mustChangePassword(): boolean {
