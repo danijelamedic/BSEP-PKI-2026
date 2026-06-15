@@ -63,7 +63,7 @@ export class LoginComponent implements OnInit {
         this.finishLogin(res.token);
       },
       error: () => {
-        this.error = 'Pogresan email ili lozinka.';
+        this.error = 'Pogrešan email ili lozinka.';
         this.recaptchaToken = null;
         if ((window as any).turnstile) {
           (window as any).turnstile.reset();

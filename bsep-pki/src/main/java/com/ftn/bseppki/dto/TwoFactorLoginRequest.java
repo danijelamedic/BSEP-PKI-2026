@@ -11,6 +11,6 @@ public class TwoFactorLoginRequest {
     private String twoFactorToken;
 
     @NotBlank
-    @Pattern(regexp = "\\d{6}", message = "2FA kod mora imati tacno 6 cifara")
+    @Pattern(regexp = "\\d{6}", message = "2FA kod mora imati tačno 6 cifara")
     private String code;
 }

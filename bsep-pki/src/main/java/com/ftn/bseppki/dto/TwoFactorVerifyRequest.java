@@ -8,6 +8,6 @@ import lombok.Data;
 public class TwoFactorVerifyRequest {
 
     @NotBlank
-    @Pattern(regexp = "\\d{6}", message = "2FA kod mora imati tacno 6 cifara")
+    @Pattern(regexp = "\\d{6}", message = "2FA kod mora imati tačno 6 cifara")
     private String code;
 }
