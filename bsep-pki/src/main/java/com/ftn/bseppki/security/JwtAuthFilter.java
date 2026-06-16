@@ -2,6 +2,7 @@ package com.ftn.bseppki.security;
 
 import com.ftn.bseppki.repository.UserRepository;
 import com.ftn.bseppki.service.JwtService;
+import com.ftn.bseppki.service.SessionService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -22,6 +23,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
     private final UserRepository userRepository;
+    private final SessionService sessionService;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
@@ -36,6 +38,13 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         String token = authHeader.substring(7);
         try {
             String email = jwtService.extractEmail(token);
+            String jti = jwtService.extractJti(token);
+
+            if (jti != null && !sessionService.isSessionValid(jti)) {
+                filterChain.doFilter(request, response);
+                return;
+            }
+
             if (email != null && SecurityContextHolder.getContext().getAuthentication() == null) {
                 userRepository.findByEmail(email).ifPresent(user -> {
                     var auth = new UsernamePasswordAuthenticationToken(
@@ -44,6 +53,10 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                     );
                     SecurityContextHolder.getContext().setAuthentication(auth);
                 });
+            }
+
+            if (jti != null) {
+                sessionService.updateLastActivity(jti);
             }
         } catch (Exception ignored) {}
 

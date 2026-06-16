@@ -168,26 +168,22 @@
             </div>
 
             <div *ngIf="userRole === 'CA_USER'" class="action-card" routerLink="/templates">
-            
               <div class="action-icon purple">
                 <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
                   <path d="M5 3h8l2 2v12H5V3z" stroke="currentColor" stroke-width="1.4" />
                   <path d="M8 8h4M8 11h4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
                 </svg>
               </div>
-            
               <div class="action-body">
                 <div class="action-title">Šabloni sertifikata</div>
                 <div class="action-desc">
                   Kreiraj i pregledaj template za izdavanje sertifikata
                 </div>
               </div>
-            
               <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
                 <path d="M2 12L12 2M12 2H5M12 2v7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
                   stroke-linejoin="round" />
               </svg>
-            
             </div>
           </div>
         </div>
@@ -233,6 +229,7 @@
           <p class="message message--error" *ngIf="caRequestError">{{ caRequestError }}</p>
           <p class="message message--success" *ngIf="caRequestSuccess">{{ caRequestSuccess }}</p>
           <div class="form-columns">
+
             <form class="cert-form" (ngSubmit)="createIntermediateCertificate()">
               <div class="section-title">Intermediate sertifikat</div>
               <div class="form-row">
@@ -276,11 +273,9 @@
                 <label>Nadređeni issuer</label>
                 <select name="intermediateIssuer" [(ngModel)]="intermediateForm.issuerSerialNumber">
                   <option value="">Odaberi issuer</option>
-                
                   <option *ngIf="intermediateForm.issuerSerialNumber" [value]="intermediateForm.issuerSerialNumber">
                     Issuer iz šablona - {{ intermediateForm.issuerSerialNumber }}
                   </option>
-                
                   <option *ngFor="let cert of issuerCertificates" [value]="cert.serialNumber">
                     {{ cert.commonName }} · {{ certTypeLabel(cert.certType) }}
                   </option>
@@ -295,6 +290,25 @@
                            [checked]="isCaKeyUsageSelected('intermediate', ku.value)"
                            (change)="toggleCaKeyUsage('intermediate', ku.value, $event)" />
                     {{ ku.label }}
+                  </label>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label>Subject Alternative Names (SAN)</label>
+                <input name="intermediateSan" [(ngModel)]="intermediateForm.san" type="text"
+                  placeholder="DNS:example.com, IP:1.2.3.4, EMAIL:info@example.com" />
+                <small style="color:#888;font-size:11px;">Razdvoji zarezom. Prefiks: DNS:, IP:, EMAIL:</small>
+              </div>
+
+              <div class="form-group">
+                <label>Extended Key Usage</label>
+                <div class="checkbox-group">
+                  <label class="checkbox-item" *ngFor="let eku of extendedKeyUsageOptions">
+                    <input type="checkbox"
+                           [checked]="isEkuSelected('intermediate', eku.value)"
+                           (change)="toggleEku('intermediate', eku.value, $event)" />
+                    {{ eku.label }}
                   </label>
                 </div>
               </div>
@@ -358,11 +372,9 @@
                 <label>Nadređeni issuer</label>
                 <select name="endEntityIssuer" [(ngModel)]="endEntityForm.issuerSerialNumber">
                   <option value="">Odaberi issuer</option>
-                
                   <option *ngIf="endEntityForm.issuerSerialNumber" [value]="endEntityForm.issuerSerialNumber">
                     Issuer iz šablona - {{ endEntityForm.issuerSerialNumber }}
                   </option>
-                
                   <option *ngFor="let cert of issuerCertificates" [value]="cert.serialNumber">
                     {{ cert.commonName }} · {{ certTypeLabel(cert.certType) }}
                   </option>
@@ -377,6 +389,25 @@
                            [checked]="isCaKeyUsageSelected('endEntity', ku.value)"
                            (change)="toggleCaKeyUsage('endEntity', ku.value, $event)" />
                     {{ ku.label }}
+                  </label>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label>Subject Alternative Names (SAN)</label>
+                <input name="endEntitySan" [(ngModel)]="endEntityForm.san" type="text"
+                  placeholder="DNS:example.com, IP:1.2.3.4, EMAIL:info@example.com" />
+                <small style="color:#888;font-size:11px;">Razdvoji zarezom. Prefiks: DNS:, IP:, EMAIL:</small>
+              </div>
+
+              <div class="form-group">
+                <label>Extended Key Usage</label>
+                <div class="checkbox-group">
+                  <label class="checkbox-item" *ngFor="let eku of extendedKeyUsageOptions">
+                    <input type="checkbox"
+                           [checked]="isEkuSelected('endEntity', eku.value)"
+                           (change)="toggleEku('endEntity', eku.value, $event)" />
+                    {{ eku.label }}
                   </label>
                 </div>
               </div>
@@ -452,7 +483,7 @@
                       <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 2v7M4 6l3 3 3-3M2 11h10" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
                     </button>
                     <button class="action-btn danger" title="Povuci" [disabled]="c.revoked"
-                      (click)="revokeCertificate(); $event.stopPropagation()">
+                      (click)="openRevokeModal(c); $event.stopPropagation()">
                       <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="5.5" stroke="currentColor" stroke-width="1.3"/><path d="M4.5 4.5l5 5M9.5 4.5l-5 5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
                     </button>
                   </td>
@@ -473,7 +504,7 @@
                   <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 2v7M4 6l3 3 3-3M2 11h10" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </button>
                 <button class="action-btn danger" title="Povuci" [disabled]="selected.revoked"
-                  (click)="revokeCertificate()">
+                  (click)="openRevokeModal(selected)">
                   <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="5.5" stroke="currentColor" stroke-width="1.3"/><path d="M4.5 4.5l5 5M9.5 4.5l-5 5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
                 </button>
               </div>
@@ -634,6 +665,57 @@
           </div>
         </div>
 
+        <div class="sessions-panel">
+          <div class="section-title">Aktivne sesije</div>
+
+          <p class="message message--error" *ngIf="sessionsError">{{ sessionsError }}</p>
+
+          <div *ngIf="sessionsLoading" class="activity-empty">Učitavanje sesija...</div>
+
+          <div *ngIf="!sessionsLoading && activeSessions.length === 0" class="activity-empty">
+            Nema aktivnih sesija.
+          </div>
+
+          <div class="session-list" *ngIf="!sessionsLoading && activeSessions.length > 0">
+            <div class="session-item" *ngFor="let session of activeSessions"
+                 [class.session-current]="session.current">
+              <div class="session-icon">
+                <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+                  <rect x="2" y="3" width="14" height="10" rx="2" stroke="currentColor" stroke-width="1.3"/>
+                  <path d="M6 13v2M12 13v2M4 15h10" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+                </svg>
+              </div>
+              <div class="session-body">
+                <div class="session-device">
+                  {{ session.deviceInfo || 'Nepoznat uređaj' }}
+                  <span class="session-current-badge" *ngIf="session.current">Ova sesija</span>
+                </div>
+                <div class="session-meta">
+                  <span>{{ session.ipAddress }}</span>
+                  <span>·</span>
+                  <span>Poslednja aktivnost: {{ formatSessionDate(session.lastActivity) }}</span>
+                </div>
+              </div>
+              <button class="action-btn danger" title="Opozovi sesiju"
+                      *ngIf="!session.current"
+                      [disabled]="revokingSession === session.id"
+                      (click)="revokeSession(session.id)">
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                  <circle cx="7" cy="7" r="5.5" stroke="currentColor" stroke-width="1.3"/>
+                  <path d="M4.5 4.5l5 5M9.5 4.5l-5 5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <button class="logout-full-btn" style="margin-top:12px"
+                  *ngIf="activeSessions.length > 1"
+                  [disabled]="revokingAllSessions"
+                  (click)="revokeAllOtherSessions()">
+            {{ revokingAllSessions ? 'Opozivanje...' : 'Odjavi sve ostale sesije' }}
+          </button>
+        </div>
+
         <button class="logout-full-btn" (click)="logout()">Odjavi se</button>
       </div>
     </div>
@@ -650,5 +732,31 @@
 
 </div>
 
+<div class="modal-overlay" *ngIf="showRevokeModal"
+     style="position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:1000;">
+  <div class="modal-card"
+       style="background:#fff;border-radius:12px;padding:24px;width:420px;max-width:90vw;box-shadow:0 10px 40px rgba(0,0,0,.25);">
+    <h3 style="margin:0 0 8px;">Povlačenje sertifikata</h3>
+    <p style="margin:0 0 16px;color:#555;font-size:14px;">
+      Sertifikat <strong>{{ certToRevoke?.commonName }}</strong>
+      (SN: {{ certToRevoke?.serialNumber }}) i svi sertifikati u njegovom podlancu biće povučeni. Akcija je trajna.
+    </p>
 
+    <label style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;">Razlog povlačenja</label>
+    <select [(ngModel)]="selectedRevocationReason"
+            style="width:100%;padding:10px;border:1px solid #ccc;border-radius:8px;margin-bottom:16px;">
+      <option *ngFor="let r of revocationReasons" [value]="r.value">{{ r.label }}</option>
+    </select>
 
+    <div *ngIf="revokeError" style="color:#c0392b;font-size:13px;margin-bottom:12px;">{{ revokeError }}</div>
+
+    <div style="display:flex;gap:10px;justify-content:flex-end;">
+      <button type="button" (click)="closeRevokeModal()" [disabled]="revoking"
+              style="padding:10px 16px;border:1px solid #ccc;background:#fff;border-radius:8px;cursor:pointer;">Otkaži</button>
+      <button type="button" (click)="confirmRevoke()" [disabled]="revoking"
+              style="padding:10px 16px;border:none;background:#c0392b;color:#fff;border-radius:8px;cursor:pointer;">
+        {{ revoking ? 'Povlačenje...' : 'Povuci sertifikat' }}
+      </button>
+    </div>
+  </div>
+</div>

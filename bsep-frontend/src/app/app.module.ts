@@ -18,11 +18,10 @@ import { CsrComponent } from './csr/csr.component';
 import { ForgotPasswordComponent } from './auth/forgot-password/forgot-password.component';
 import { ResetPasswordComponent } from './auth/reset-password/reset-password.component';
 import { CertificateTemplatesComponent } from './templates/certificate-templates.component';
-
-
+import { ActiveSessionsComponent } from './dashboard/active-sessions.component';
 
 @NgModule({
-  declarations: [AppComponent, LoginComponent, RegisterComponent, DashboardComponent, AdminDashboardComponent, HomeComponent, CertFilterPipe, PasswordManagerComponent, CsrComponent, ChangePasswordComponent, ForgotPasswordComponent, ResetPasswordComponent, CertificateTemplatesComponent],
+  declarations: [AppComponent, LoginComponent, RegisterComponent, DashboardComponent, AdminDashboardComponent, HomeComponent, CertFilterPipe, PasswordManagerComponent, CsrComponent, ChangePasswordComponent, ForgotPasswordComponent, ResetPasswordComponent, CertificateTemplatesComponent, ActiveSessionsComponent],
   imports: [BrowserModule, AppRoutingModule, HttpClientModule, ReactiveFormsModule, FormsModule],
   providers: [
     { provide: HTTP_INTERCEPTORS, useClass: JwtInterceptor, multi: true }

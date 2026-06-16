@@ -12,6 +12,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import jakarta.servlet.http.HttpServletResponse;
 
 @Configuration
 @EnableWebSecurity
@@ -27,6 +28,10 @@ public class SecurityConfig {
                 .cors(cors -> cors.configure(http))
                 .sessionManagement(session ->
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
+                )
+                .exceptionHandling(ex -> ex
+                        .authenticationEntryPoint((request, response, authException) ->
+                                response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Unauthorized"))
                 )
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/register").permitAll()
@@ -46,6 +51,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/certificates/issuers").hasAnyRole("ADMIN", "CA_USER")
                         .requestMatchers("/api/csr/issuers").authenticated()
                         .requestMatchers("/api/certificates/*/download").authenticated()
+                        .requestMatchers("/api/certificates/crl/**").permitAll()
                         .requestMatchers("/api/certificates").hasAnyRole("ADMIN", "CA_USER")
                         .requestMatchers("/api/password-manager/**").authenticated()
 

@@ -37,6 +37,13 @@ public class Certificate {
     @Column(name = "is_revoked")
     private boolean isRevoked = false;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "revocation_reason")
+    private RevocationReason revocationReason;
+
+    @Column(name = "revoked_at")
+    private LocalDateTime revokedAt;
+
     @ManyToOne
     @JoinColumn(name = "owner_id")
     private User owner;

@@ -36,6 +36,10 @@ public class CreateIntermediateCertificateRequest {
 
     private List<String> keyUsages = new ArrayList<>();
 
+    private String san;
+
+    private List<String> extendedKeyUsages = new ArrayList<>();
+
     private boolean subjectKeyIdentifier;
 
     private boolean authorityKeyIdentifier;

@@ -34,6 +34,10 @@ public class CreateEndEntityCertificateRequest {
 
     private List<String> keyUsages = new ArrayList<>();
 
+    private String san;
+
+    private List<String> extendedKeyUsages = new ArrayList<>();
+
     private boolean subjectKeyIdentifier;
 
     private boolean authorityKeyIdentifier;
@@ -41,5 +45,4 @@ public class CreateEndEntityCertificateRequest {
     private String ownerEmail;
 
     private Long templateId;
-
 }
