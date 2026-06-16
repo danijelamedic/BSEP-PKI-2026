@@ -13,7 +13,7 @@ public class ResetPasswordRequest {
     @NotBlank
     @Pattern(
             regexp = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[@$!%*?&])[A-Za-z\\d@$!%*?&]{8,}$",
-            message = "Lozinka mora imati veliko slovo, malo slovo, broj i specijalni znak."
+            message = "Lozinka mora imati veliko slovo, malo slovo, broj, specijalni znak i najmanje 8 karaktera."
     )
     private String newPassword;
 }
