@@ -250,6 +250,18 @@
 
           <form [formGroup]="intermediateForm" (ngSubmit)="createIntermediateCertificate()" class="cert-form cert-form--cols">
 
+            <!-- NOVO: izbor šablona -->
+            <div class="form-group" style="grid-column: 1 / -1;">
+              <label>
+                Šablon
+                <span class="label-hint">opciono · automatski popunjava formu</span>
+              </label>
+              <select (change)="onIntermediateTemplateChange($event)">
+                <option value="">— Bez šablona —</option>
+                <option *ngFor="let t of templates" [value]="t.id">{{ t.name }}</option>
+              </select>
+            </div>
+
             <div class="form-col">
               <div class="form-group">
                 <label>
@@ -378,6 +390,18 @@
           </div>
 
           <form [formGroup]="endEntityForm" (ngSubmit)="createEndEntityCertificate()" class="cert-form cert-form--cols">
+
+            <!-- NOVO: izbor šablona -->
+            <div class="form-group" style="grid-column: 1 / -1;">
+              <label>
+                Šablon
+                <span class="label-hint">opciono · automatski popunjava formu</span>
+              </label>
+              <select (change)="onEndEntityTemplateChange($event)">
+                <option value="">— Bez šablona —</option>
+                <option *ngFor="let t of templates" [value]="t.id">{{ t.name }}</option>
+              </select>
+            </div>
 
             <div class="form-col">
               <div class="form-group">
@@ -702,7 +726,6 @@
 
   <div class="lower-grid">
 
-    <!-- Forma za kreiranje CA korisnika -->
     <article class="panel form-panel">
       <div class="panel-header">
         <div class="panel-title">
@@ -786,7 +809,6 @@
       </form>
     </article>
 
-    <!-- Info panel -->
     <div class="panel activity-panel">
       <div class="panel-header">
         <div class="panel-title">O CA korisnicima</div>
@@ -866,4 +888,3 @@
 </div>
   </div>
 </div>
-

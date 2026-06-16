@@ -1,0 +1,27 @@
+<div style="max-width:640px;">
+  <h3 style="margin:0 0 12px;">Gde ste prijavljeni</h3>
+
+  <div *ngIf="error" style="color:#c0392b;margin-bottom:12px;">{{ error }}</div>
+  <div *ngIf="loading">Učitavanje...</div>
+
+  <div *ngFor="let s of sessions"
+       style="display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #eee;">
+    <div>
+      <div style="font-weight:600;">
+        {{ s.deviceInfo }}
+        <span *ngIf="s.current" style="margin-left:8px;font-size:12px;color:#2e7d32;font-weight:600;">• Trenutna sesija</span>
+      </div>
+      <div style="font-size:13px;color:#666;">IP: {{ s.ipAddress }}</div>
+      <div style="font-size:13px;color:#666;">Poslednja aktivnost: {{ s.lastActivity | date:'dd.MM.yyyy. HH:mm' }}</div>
+    </div>
+    <button *ngIf="!s.current" (click)="revoke(s)"
+            style="padding:8px 14px;border:1px solid #c0392b;color:#c0392b;background:#fff;border-radius:8px;cursor:pointer;">
+      Opozovi
+    </button>
+  </div>
+
+  <button (click)="revokeAllOthers()"
+          style="margin-top:16px;padding:10px 16px;border:none;background:#c0392b;color:#fff;border-radius:8px;cursor:pointer;">
+    Odjavi sve ostale sesije
+  </button>
+</div>

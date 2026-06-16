@@ -4,6 +4,8 @@ import { Router } from '@angular/router';
 import { AuthService } from '../auth/auth.service';
 import { CertificateResponse, CertificateService } from '../dashboard/certificate.service';
 import { AdminService } from '../admin.service';
+import { CertificateTemplateService } from '../templates/certificate-template.service';
+import { CertificateTemplateResponse } from '../templates/certificate-template.model';
 
 @Component({
   selector: 'app-admin-dashboard',
@@ -36,6 +38,11 @@ export class AdminDashboardComponent implements OnInit {
   endEntityForm: FormGroup;
   caUserForm: FormGroup;
 
+  // --- NOVO: šabloni ---
+  templates: CertificateTemplateResponse[] = [];
+  selectedIntermediateTemplateId: number | null = null;
+  selectedEndEntityTemplateId: number | null = null;
+
   readonly caKeyUsages = [
     { value: 'KEY_CERT_SIGN', label: 'Key Cert Sign' },
     { value: 'CRL_SIGN', label: 'CRL Sign' }
@@ -60,6 +67,7 @@ export class AdminDashboardComponent implements OnInit {
     private fb: FormBuilder,
     private certificateService: CertificateService,
     private adminService: AdminService,
+    private templateService: CertificateTemplateService
   ) {
     this.form = this.fb.group({
       commonName: ['', Validators.required],
@@ -79,6 +87,7 @@ export class AdminDashboardComponent implements OnInit {
       country: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(2)]],
       validityYears: [3, [Validators.required, Validators.min(1)]],
       issuerSerialNumber: ['', Validators.required],
+      templateId: [null],
       keyUsages: [[]],
       subjectKeyIdentifier: [false],
       authorityKeyIdentifier: [false],
@@ -92,6 +101,7 @@ export class AdminDashboardComponent implements OnInit {
       country: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(2)]],
       validityYears: [1, [Validators.required, Validators.min(1)]],
       issuerSerialNumber: ['', Validators.required],
+      templateId: [null],
       keyUsages: [[]],
       subjectKeyIdentifier: [false],
       authorityKeyIdentifier: [false],
@@ -110,6 +120,47 @@ export class AdminDashboardComponent implements OnInit {
     this.userName = this.authService.getUserName();
     this.loadCertificates();
     this.loadTwoFactorStatus();
+    this.loadTemplates();
+  }
+
+  // --- NOVO: učitavanje šablona ---
+  loadTemplates(): void {
+    this.templateService.getMyTemplates().subscribe({
+      next: data => this.templates = data,
+      error: () => {}
+    });
+  }
+
+  // --- NOVO: primena šablona na intermediate formu ---
+  onIntermediateTemplateChange(event: Event): void {
+    const id = +(event.target as HTMLSelectElement).value;
+    const template = this.templates.find(t => t.id === id);
+    if (!template) {
+      this.intermediateForm.patchValue({ templateId: null });
+      return;
+    }
+    this.intermediateForm.patchValue({
+      templateId: template.id,
+      issuerSerialNumber: template.issuerSerialNumber,
+      validityYears: template.maxValidityYears,
+      keyUsages: [...(template.keyUsages ?? [])]
+    });
+  }
+
+  // --- NOVO: primena šablona na end-entity formu ---
+  onEndEntityTemplateChange(event: Event): void {
+    const id = +(event.target as HTMLSelectElement).value;
+    const template = this.templates.find(t => t.id === id);
+    if (!template) {
+      this.endEntityForm.patchValue({ templateId: null });
+      return;
+    }
+    this.endEntityForm.patchValue({
+      templateId: template.id,
+      issuerSerialNumber: template.issuerSerialNumber,
+      validityYears: template.maxValidityYears,
+      keyUsages: [...(template.keyUsages ?? [])]
+    });
   }
 
   setSection(s: typeof this.activeSection): void {
@@ -266,7 +317,8 @@ export class AdminDashboardComponent implements OnInit {
           keyUsages: [],
           subjectKeyIdentifier: false,
           authorityKeyIdentifier: false,
-          ownerEmail: ''
+          ownerEmail: '',
+          templateId: null
         });
         this.loadCertificates();
         this.isSubmittingIntermediate = false;
@@ -295,7 +347,8 @@ export class AdminDashboardComponent implements OnInit {
           keyUsages: [],
           subjectKeyIdentifier: false,
           authorityKeyIdentifier: false,
-          ownerEmail: ''
+          ownerEmail: '',
+          templateId: null
         });
         this.loadCertificates();
         this.isSubmittingEndEntity = false;
@@ -463,6 +516,7 @@ export class AdminDashboardComponent implements OnInit {
     const currentValues: string[] = this.form.value.keyUsages ?? [];
     return currentValues.includes(keyUsage);
   }
+
   onIntermediateKeyUsageChange(keyUsage: string, event: Event): void {
     const checked = (event.target as HTMLInputElement).checked;
     const currentValues: string[] = this.intermediateForm.value.keyUsages ?? [];
@@ -514,5 +568,3 @@ export class AdminDashboardComponent implements OnInit {
     return chainPath?.length ? chainPath.join(' -> ') : 'Nije dostupno';
   }
 }
-
-
