@@ -7,12 +7,14 @@ import com.ftn.bseppki.dto.RegisterRequest;
 import com.ftn.bseppki.dto.ResetPasswordRequest;
 import com.ftn.bseppki.dto.TwoFactorLoginRequest;
 import com.ftn.bseppki.service.AuthService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import com.ftn.bseppki.dto.ChangePasswordRequest;
 import org.springframework.security.core.Authentication;
+import jakarta.servlet.http.HttpServletRequest;
 
 import java.util.Map;
 
@@ -35,14 +37,16 @@ public class AuthController {
         return ResponseEntity.ok(Map.of("message", "Nalog aktiviran"));
     }
 
-    @PostMapping("/login")
-    public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
-        return ResponseEntity.ok(authService.login(request));
+   @PostMapping("/login")
+    public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request,
+                                               HttpServletRequest httpRequest) {
+        return ResponseEntity.ok(authService.login(request, httpRequest));
     }
 
     @PostMapping("/login/2fa")
-    public ResponseEntity<LoginResponse> loginWithTwoFactor(@Valid @RequestBody TwoFactorLoginRequest request) {
-        return ResponseEntity.ok(authService.loginWithTwoFactor(request));
+    public ResponseEntity<LoginResponse> loginWithTwoFactor(@Valid @RequestBody TwoFactorLoginRequest request,
+                                                            HttpServletRequest httpRequest) {
+        return ResponseEntity.ok(authService.loginWithTwoFactor(request, httpRequest));
     }
 
     @PostMapping("/forgot-password")
@@ -63,5 +67,13 @@ public class AuthController {
             Authentication authentication) {
         authService.changePassword(authentication.getName(), request.getNewPassword());
         return ResponseEntity.ok(Map.of("message", "Lozinka uspešno promenjena"));
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<?> logout(HttpServletRequest httpRequest, Authentication authentication) {
+        if (authentication != null) {
+            authService.logout(httpRequest);
+        }
+        return ResponseEntity.ok(Map.of("message", "Uspešno odjavljivanje"));
     }
 }

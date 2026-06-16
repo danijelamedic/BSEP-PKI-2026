@@ -6,11 +6,12 @@ import {
   CertificateResponse,
   CreateRootCertificateRequest,
   CreateIntermediateCertificateRequest,
-  CreateEndEntityCertificateRequest
+  CreateEndEntityCertificateRequest,
+  RevocationReason
 } from './certificate.service';
-
 import { CertificateTemplateService } from '../templates/certificate-template.service';
 import { CertificateTemplateResponse } from '../templates/certificate-template.model';
+import { SessionService, ActiveSession } from './session.service';
 
 export type UserRole = 'ADMIN' | 'CA_USER' | 'END_USER';
 
@@ -64,6 +65,8 @@ export class DashboardComponent implements OnInit {
     validityYears: 1,
     issuerSerialNumber: '',
     keyUsages: [],
+    san: '',
+    extendedKeyUsages: [],
     subjectKeyIdentifier: false,
     authorityKeyIdentifier: false
   };
@@ -76,6 +79,8 @@ export class DashboardComponent implements OnInit {
     validityYears: 1,
     issuerSerialNumber: '',
     keyUsages: [],
+    san: '',
+    extendedKeyUsages: [],
     subjectKeyIdentifier: false,
     authorityKeyIdentifier: false
   };
@@ -95,6 +100,19 @@ export class DashboardComponent implements OnInit {
     { value: 'KEY_ENCIPHERMENT', label: 'Key Encipherment' }
   ];
 
+  readonly extendedKeyUsageOptions = [
+    { value: 'SERVER_AUTH',      label: 'Server Authentication' },
+    { value: 'CLIENT_AUTH',      label: 'Client Authentication' },
+    { value: 'EMAIL_PROTECTION', label: 'Email Protection' },
+    { value: 'CODE_SIGNING',     label: 'Code Signing' },
+  ];
+
+  activeSessions: ActiveSession[] = [];
+  sessionsLoading = false;
+  sessionsError = '';
+  revokingSession: number | null = null;
+  revokingAllSessions = false;
+
   get totalCerts(): number { return this.certificates.length; }
   get activeCerts(): number { return this.certificates.filter(c => !c.revoked).length; }
   get revokedCerts(): number { return this.certificates.filter(c => c.revoked).length; }
@@ -111,7 +129,8 @@ export class DashboardComponent implements OnInit {
     private authService: AuthService,
     private router: Router,
     private certService: CertificateService,
-    private templateService: CertificateTemplateService
+    private templateService: CertificateTemplateService,
+    private sessionService: SessionService
   ) {}
 
   ngOnInit(): void {
@@ -130,9 +149,15 @@ export class DashboardComponent implements OnInit {
     this.userOrg = this.authService.getOrganization();
 
     this.loadCertificates();
-    this.loadIssuerCertificates();
+this.loadCertificates();
+    if (this.userRole === 'CA_USER') {
+      this.loadIssuerCertificates();
+    }
     this.loadCertificateTemplates();
     this.loadTwoFactorStatus();
+    this.loadSessions();    this.loadCertificateTemplates();
+    this.loadTwoFactorStatus();
+    this.loadSessions();
   }
 
   loadTwoFactorStatus(): void {
@@ -158,12 +183,12 @@ export class DashboardComponent implements OnInit {
         this.twoFactorEnabled = setup.enabled === true;
         this.twoFactorSetup = setup.enabled ? null : setup;
         if (setup.enabled) {
-          this.twoFactorMessage = '2FA je već uključen za ovaj nalog.';
+          this.twoFactorMessage = '2FA je vec ukljucen za ovaj nalog.';
         }
       },
       error: (err) => {
         this.twoFactorLoading = false;
-        this.twoFactorError = err?.error?.error || 'Greška pri pokretanju 2FA podešavanja.';
+        this.twoFactorError = err?.error?.error || 'Greška pri pokretanju 2FA podesavanja.';
       }
     });
   }
@@ -184,7 +209,7 @@ export class DashboardComponent implements OnInit {
         this.twoFactorEnabled = true;
         this.twoFactorSetup = null;
         this.twoFactorCode = '';
-        this.twoFactorMessage = '2FA je uspešno uključen.';
+        this.twoFactorMessage = '2FA je uspešno ukljucen.';
       },
       error: (err) => {
         this.twoFactorLoading = false;
@@ -195,7 +220,7 @@ export class DashboardComponent implements OnInit {
 
   disableTwoFactor(): void {
     if (!/^\d{6}$/.test(this.twoFactorDisableCode)) {
-      this.twoFactorError = 'Unesite 6-cifreni kod za isključivanje 2FA.';
+      this.twoFactorError = 'Unesite 6-cifreni kod za iskljucivanje 2FA.';
       return;
     }
 
@@ -208,7 +233,7 @@ export class DashboardComponent implements OnInit {
         this.twoFactorLoading = false;
         this.twoFactorEnabled = false;
         this.twoFactorDisableCode = '';
-        this.twoFactorMessage = '2FA je isključen.';
+        this.twoFactorMessage = '2FA je iskljucen.';
       },
       error: (err) => {
         this.twoFactorLoading = false;
@@ -229,7 +254,7 @@ export class DashboardComponent implements OnInit {
         this.loadingCerts = false;
       },
       error: () => {
-        this.certError = 'Greška pri učitavanju sertifikata.';
+        this.certError = 'Greška pri ucitavanju sertifikata.';
         this.loadingCerts = false;
       }
     });
@@ -316,7 +341,9 @@ export class DashboardComponent implements OnInit {
       ...this.intermediateForm,
       organizationalUnit: this.intermediateForm.organizationalUnit?.trim() ?? '',
       country: this.intermediateForm.country.trim().toUpperCase(),
-      keyUsages: this.intermediateForm.keyUsages ?? []
+      keyUsages: this.intermediateForm.keyUsages ?? [],
+      san: (this.intermediateForm as any).san?.trim() ?? '',
+      extendedKeyUsages: (this.intermediateForm as any).extendedKeyUsages ?? []
     };
 
     this.certService.createIntermediateCertificate(payload).subscribe({
@@ -332,9 +359,11 @@ export class DashboardComponent implements OnInit {
           issuerSerialNumber: '',
           templateId: undefined,
           keyUsages: [],
+          san: '',
+          extendedKeyUsages: [],
           subjectKeyIdentifier: false,
           authorityKeyIdentifier: false
-        };
+        } as any;
         this.loadCertificates();
         this.loadIssuerCertificates();
       },
@@ -358,7 +387,9 @@ export class DashboardComponent implements OnInit {
       ...this.endEntityForm,
       organizationalUnit: this.endEntityForm.organizationalUnit?.trim() ?? '',
       country: this.endEntityForm.country.trim().toUpperCase(),
-      keyUsages: this.endEntityForm.keyUsages ?? []
+      keyUsages: this.endEntityForm.keyUsages ?? [],
+      san: (this.endEntityForm as any).san?.trim() ?? '',
+      extendedKeyUsages: (this.endEntityForm as any).extendedKeyUsages ?? []
     };
 
     this.certService.createEndEntityCertificate(payload).subscribe({
@@ -374,9 +405,11 @@ export class DashboardComponent implements OnInit {
           issuerSerialNumber: '',
           templateId: undefined,
           keyUsages: [],
+          san: '',
+          extendedKeyUsages: [],
           subjectKeyIdentifier: false,
           authorityKeyIdentifier: false
-        };
+        } as any;
         this.loadCertificates();
         this.loadIssuerCertificates();
       },
@@ -402,6 +435,22 @@ export class DashboardComponent implements OnInit {
     return currentValues.includes(keyUsage);
   }
 
+  toggleEku(formName: 'intermediate' | 'endEntity', value: string, event: Event): void {
+    const checked = (event.target as HTMLInputElement).checked;
+    const form: any = formName === 'intermediate' ? this.intermediateForm : this.endEntityForm;
+    const list: string[] = form.extendedKeyUsages ?? [];
+
+    form.extendedKeyUsages = checked
+      ? [...new Set([...list, value])]
+      : list.filter((v: string) => v !== value);
+  }
+
+  isEkuSelected(formName: 'intermediate' | 'endEntity', value: string): boolean {
+    const form: any = formName === 'intermediate' ? this.intermediateForm : this.endEntityForm;
+    const list: string[] = form.extendedKeyUsages ?? [];
+    return list.includes(value);
+  }
+
   applyTemplate(formName: 'intermediate' | 'endEntity', templateId: number | string): void {
     const id = Number(templateId);
 
@@ -419,12 +468,13 @@ export class DashboardComponent implements OnInit {
       return;
     }
 
-    const form = formName === 'intermediate' ? this.intermediateForm : this.endEntityForm;
+    const form: any = formName === 'intermediate' ? this.intermediateForm : this.endEntityForm;
 
     form.templateId = template.id;
     form.issuerSerialNumber = template.issuerSerialNumber;
     form.validityYears = template.maxValidityYears;
-    form.keyUsages = [...template.keyUsages];
+    form.keyUsages = [...(template.keyUsages ?? [])];
+    form.extendedKeyUsages = [...(template.extendedKeyUsages ?? [])];
   }
 
   downloadCertificate(serial: string, commonName: string): void {
@@ -443,7 +493,55 @@ export class DashboardComponent implements OnInit {
     });
   }
 
-  revokeCertificate(): void {}
+  showRevokeModal = false;
+  certToRevoke: CertificateResponse | null = null;
+  selectedRevocationReason: RevocationReason = 'KEY_COMPROMISE';
+  revoking = false;
+  revokeError = '';
+  readonly revocationReasons: { value: RevocationReason; label: string }[] = [
+    { value: 'KEY_COMPROMISE', label: 'Kompromitovan kljuc' },
+    { value: 'CA_COMPROMISE', label: 'Kompromitovan CA' },
+    { value: 'AFFILIATION_CHANGED', label: 'Promena pripadnosti' },
+    { value: 'SUPERSEDED', label: 'Zamenjen novim' },
+    { value: 'CESSATION_OF_OPERATION', label: 'Prestanak rada' },
+    { value: 'CERTIFICATE_HOLD', label: 'Privremeno zadržan' },
+    { value: 'PRIVILEGE_WITHDRAWN', label: 'Oduzeta ovlascenja' },
+    { value: 'UNSPECIFIED', label: 'Neodređeno' }
+  ];
+
+  openRevokeModal(cert: CertificateResponse | null): void {
+    if (!cert) { return; }
+    this.certToRevoke = cert;
+    this.selectedRevocationReason = 'KEY_COMPROMISE';
+    this.revokeError = '';
+    this.showRevokeModal = true;
+  }
+
+  closeRevokeModal(): void {
+    this.showRevokeModal = false;
+    this.certToRevoke = null;
+  }
+
+  confirmRevoke(): void {
+    if (!this.certToRevoke) { return; }
+    this.revoking = true;
+    this.revokeError = '';
+    this.certService.revokeCertificate({
+      serialNumber: this.certToRevoke.serialNumber,
+      reason: this.selectedRevocationReason
+    }).subscribe({
+      next: () => {
+        this.revoking = false;
+        this.showRevokeModal = false;
+        this.certToRevoke = null;
+        this.loadCertificates();
+      },
+      error: (err) => {
+        this.revoking = false;
+        this.revokeError = err?.error?.message || err?.error?.error || 'Greška pri povlacenju sertifikata.';
+      }
+    });
+  }
 
   logout(): void {
     this.authService.logout();
@@ -565,7 +663,52 @@ export class DashboardComponent implements OnInit {
     if (!serialNumber) {
       return false;
     }
-
     return this.issuerCertificates.some(c => c.serialNumber === serialNumber);
+  }
+
+  loadSessions(): void {
+    this.sessionsLoading = true;
+    this.sessionsError = '';
+    this.sessionService.getActiveSessions().subscribe({
+      next: (sessions: ActiveSession[]) => {
+        this.activeSessions = sessions;
+        this.sessionsLoading = false;
+      },
+      error: () => {
+        this.sessionsError = 'Greška pri ucitavanju sesija.';
+        this.sessionsLoading = false;
+      }
+    });
+  }
+
+  revokeSession(sessionId: number): void {
+    this.revokingSession = sessionId;
+    this.sessionService.revokeSession(sessionId).subscribe({
+      next: () => {
+        this.activeSessions = this.activeSessions.filter(s => s.id !== sessionId);
+        this.revokingSession = null;
+      },
+      error: () => {
+        this.revokingSession = null;
+      }
+    });
+  }
+
+  revokeAllOtherSessions(): void {
+    this.revokingAllSessions = true;
+    this.sessionService.revokeAllOtherSessions().subscribe({
+      next: () => {
+        this.activeSessions = this.activeSessions.filter(s => s.current);
+        this.revokingAllSessions = false;
+      },
+      error: () => {
+        this.revokingAllSessions = false;
+      }
+    });
+  }
+
+  formatSessionDate(date: string): string {
+    if (!date) return '-';
+    return new Date(date).toLocaleString('sr-RS');
   }
 }

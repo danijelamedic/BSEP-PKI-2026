@@ -24,6 +24,8 @@ import java.time.LocalDateTime;
 import java.util.Base64;
 import java.util.Map;
 import java.util.UUID;
+import java.time.temporal.ChronoUnit;
+import jakarta.servlet.http.HttpServletRequest;
 
 @Service
 @RequiredArgsConstructor
@@ -37,12 +39,16 @@ public class AuthService {
     private final RestTemplate restTemplate;
     private final AuditLogService auditLogService;
     private final TwoFactorService twoFactorService;
+    private final SessionService sessionService;
 
     @Value("${recaptcha.secret-key}")
     private String recaptchaSecretKey;
 
     @Value("${recaptcha.bypass:false}")
     private boolean recaptchaBypass;
+
+    @Value("${jwt.expiration}")
+    private long jwtExpiration;
 
     private static final int RESET_TOKEN_BYTES = 32;
 
@@ -131,7 +137,7 @@ public class AuthService {
         );
     }
 
-    public LoginResponse login(LoginRequest request) {
+    public LoginResponse login(LoginRequest request, HttpServletRequest httpRequest) {
         try {
             verifyRecaptcha(request.getRecaptchaToken());
 
@@ -171,7 +177,14 @@ public class AuthService {
                 return new LoginResponse(true, null, twoFactorToken);
             }
 
-            String jwt = jwtService.generateToken(user);
+           String jti = UUID.randomUUID().toString();
+            String jwt = jwtService.generateToken(user, jti);
+            sessionService.createSession(
+                    user, jti,
+                    extractClientIp(httpRequest),
+                    httpRequest.getHeader("User-Agent"),
+                    LocalDateTime.now().plus(jwtExpiration, ChronoUnit.MILLIS)
+            );
 
             auditLogService.log(
                     "LOGIN",
@@ -196,7 +209,17 @@ public class AuthService {
         }
     }
 
-    public LoginResponse loginWithTwoFactor(TwoFactorLoginRequest request) {
+    public void logout(HttpServletRequest httpRequest) {
+        String authHeader = httpRequest.getHeader("Authorization");
+        if (authHeader != null && authHeader.startsWith("Bearer ")) {
+            String jti = jwtService.extractJti(authHeader.substring(7));
+            if (jti != null) {
+                sessionService.revokeByJti(jti);
+            }
+        }
+    }
+
+    public LoginResponse loginWithTwoFactor(TwoFactorLoginRequest request, HttpServletRequest httpRequest) {
         String email = jwtService.extractTwoFactorEmail(request.getTwoFactorToken());
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("Korisnik nije pronađen"));
@@ -214,11 +237,25 @@ public class AuthService {
             throw new RuntimeException("2FA kod nije validan");
         }
 
-        String jwt = jwtService.generateToken(user);
+       String jti = UUID.randomUUID().toString();
+        String jwt = jwtService.generateToken(user, jti);
+        sessionService.createSession(
+                user, jti,
+                extractClientIp(httpRequest),
+                httpRequest.getHeader("User-Agent"),
+                LocalDateTime.now().plus(jwtExpiration, ChronoUnit.MILLIS)
+        );
         auditLogService.log("2FA_LOGIN", user.getEmail(), "SUCCESS", "2FA login completed");
         return new LoginResponse(false, jwt, null);
     }
 
+private String extractClientIp(HttpServletRequest request) {
+        String forwarded = request.getHeader("X-Forwarded-For");
+        if (forwarded != null && !forwarded.isBlank()) {
+            return forwarded.split(",")[0].trim();
+        }
+        return request.getRemoteAddr();
+    }
     private void verifyRecaptcha(String token) {
         if (recaptchaBypass) return;
         String url = "https://challenges.cloudflare.com/turnstile/v0/siteverify";

@@ -16,6 +16,8 @@ public class CertificateResponse {
     private LocalDateTime validFrom;
     private LocalDateTime validTo;
     private boolean revoked;
+    private String revocationReason;
+    private LocalDateTime revokedAt;
     private String keystoreAlias;
     private LocalDateTime createdAt;
     private String organizationalUnit;

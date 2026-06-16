@@ -41,9 +41,12 @@ export class AuthService {
     localStorage.removeItem('token');
   }
 
-  isLoggedIn(): boolean {
-    return !!this.getToken();
-  }
+ isLoggedIn(): boolean {
+  const payload = this.getPayload();
+  if (!payload) return false;
+  const now = Math.floor(Date.now() / 1000);
+  return payload.exp ? payload.exp > now : false;
+}
 
   private getPayload(): any | null {
     const token = this.getToken();

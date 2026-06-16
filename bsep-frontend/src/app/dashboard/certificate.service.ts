@@ -56,8 +56,6 @@ export type RevocationReason =
   | 'PRIVILEGE_WITHDRAWN'
   | 'UNSPECIFIED';
 
-
-
 export interface CreateIntermediateCertificateRequest {
   commonName: string;
   organization: string;
@@ -67,6 +65,8 @@ export interface CreateIntermediateCertificateRequest {
   issuerSerialNumber: string;
   templateId?: number;
   keyUsages: string[];
+  san?: string;                   
+  extendedKeyUsages?: string[];    
   subjectKeyIdentifier: boolean;
   authorityKeyIdentifier: boolean;
   ownerEmail?: string;
@@ -81,6 +81,8 @@ export interface CreateEndEntityCertificateRequest {
   issuerSerialNumber: string;
   templateId?: number;
   keyUsages: string[];
+  san?: string;                   
+  extendedKeyUsages?: string[];    
   subjectKeyIdentifier: boolean;
   authorityKeyIdentifier: boolean;
   ownerEmail?: string;

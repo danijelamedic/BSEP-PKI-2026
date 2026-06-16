@@ -12,7 +12,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import com.ftn.bseppki.dto.CreateEndEntityCertificateRequest;
 import com.ftn.bseppki.dto.CreateIntermediateCertificateRequest;
-
+import com.ftn.bseppki.dto.RevokeCertificateRequest;
 
 import java.util.List;
 
@@ -80,6 +80,29 @@ public class CertificateController {
         CertificateResponse cert = certificateService.createEndEntityCertificate(
                 request, authentication.getName());
         return ResponseEntity.ok(cert);
+    }
+
+    @PostMapping("/revoke")
+    public ResponseEntity<CertificateResponse> revokeCertificate(
+            @Valid @RequestBody RevokeCertificateRequest request,
+            Authentication authentication) {
+        return ResponseEntity.ok(certificateService.revokeCertificate(
+                request.getSerialNumber(), request.getReason(), authentication.getName()));
+    }
+
+    @GetMapping("/{serialNumber}/status")
+    public ResponseEntity<CertificateResponse> getRevocationStatus(@PathVariable String serialNumber) {
+        return ResponseEntity.ok(certificateService.getRevocationStatus(serialNumber));
+    }
+
+    @GetMapping("/crl/{caSerialNumber}")
+    public ResponseEntity<byte[]> downloadCrl(@PathVariable String caSerialNumber) {
+        byte[] crl = certificateService.generateCrl(caSerialNumber);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=\"" + caSerialNumber + ".crl\"")
+                .contentType(MediaType.parseMediaType("application/pkix-crl"))
+                .body(crl);
     }
 
     @GetMapping("/users/{userId}/public-key")
